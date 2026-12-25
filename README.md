@@ -123,6 +123,16 @@ The development script starts:
 
 ## Database migrations and seed data
 
+Authentication pages are available at `/login`, `/register`, `/forgot-password`, and `/reset-password/{token}`. Registration is public and creates non-admin accounts. Login and registration return to `/`; logout is a POST request to `/logout`.
+
+Run `laravel migrate` before registering users. The auth migration allows unverified accounts and empty remember tokens without changing existing account data. With the Go-aware Laravel CLI installed, `laravel dev` starts the development services; `npm run dev` remains available.
+
+Password reset emails use Laravel's queued mail and cache-backed, single-use tokens. The default `MAIL_MAILER=log` logs the email for local development. Configure a real mail transport for delivery and keep a queue worker running (`laravel queue:work`, also started by the development script). Use a shared database or Redis cache in production.
+
+The auth layout follows Nested Nurturers, adapted for Loki POS. Its locally served retail photograph is from [Unsplash](https://images.unsplash.com/photo-1542838132-92c53300491e).
+
+Feature tests require a PostgreSQL server where the database user can create isolated test databases and connect to the `postgres` maintenance database. Tests never migrate the configured development database.
+
 The registered migrations create the application and framework support tables. The users table includes:
 
 - `name`, `email`, `password`, and `phone_number`.
