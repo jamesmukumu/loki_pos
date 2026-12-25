@@ -7,10 +7,11 @@ import (
 )
 
 var User = factory.New(func(fake *factory.Faker) models.User {
+	now := fake.Now()
 	return models.User{
 		Name:            fake.Name(),
 		Email:           fake.Unique().Email(),
-		EmailVerifiedAt: fake.Now(),
+		EmailVerifiedAt: &now,
 		Password:        fake.Password(),
 		Sex:             "rather not say",
 		PhoneNumber:     fake.Unique().PhoneNumber(),

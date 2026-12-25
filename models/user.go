@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/mail"
 	"go.laravel.com/model"
 )
 
@@ -15,11 +16,11 @@ type User struct {
 	ID              int64      `json:"id"`
 	Name            string     `json:"name"`
 	Email           string     `json:"email"`
-	EmailVerifiedAt time.Time  `json:"email_verified_at"`
+	EmailVerifiedAt *time.Time `json:"email_verified_at"`
 	Password        string     `json:"-"`
 	Sex             string     `json:"sex"`
 	PhoneNumber     string     `json:"phone_number"`
-	RememberToken   string     `json:"-"`
+	RememberToken   *string    `json:"-"`
 	IsAdmin         bool       `json:"is_admin"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
@@ -37,7 +38,14 @@ func (u User) AuthPassword() string {
 }
 
 func (u User) AuthRememberToken() string {
-	return u.RememberToken
+	if u.RememberToken == nil {
+		return ""
+	}
+	return *u.RememberToken
+}
+
+func (u User) MailAddress() mail.Address {
+	return mail.Address{Name: u.Name, Email: u.Email}
 }
 
 func CurrentUser(ctx context.Context) *User {

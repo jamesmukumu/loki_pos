@@ -3,15 +3,32 @@ package routes
 import (
 	"net/http"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/passwordresetlinks"
+	"app/handlers/passwords"
+	"app/handlers/registrations"
+	"app/handlers/sessions"
 	"app/handlers/welcome"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
+	route.Get("/", welcome.Show).Name("home")
+	route.Get("/register", registrations.Create).Name("register")
+	route.Post("/register", registrations.Store).Name("register.store")
+	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+		route.Get("/login", sessions.Create).Name("login")
+		route.Post("/login", sessions.Store).Name("login.store")
+		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request")
+		route.Post("/forgot-password", passwordresetlinks.Store).Name("password.email").Middleware(middleware.ThrottlePerMinute(5).WithBucket("password-links"))
+		route.Get("/reset-password/{token}", passwords.Edit).Name("password.reset")
+		route.Post("/reset-password", passwords.Update).Name("password.update").Middleware(middleware.ThrottlePerMinute(5).WithBucket("password-resets"))
+	})
+	route.Post("/logout", sessions.Destroy).Name("logout").Middleware(auth.Authenticate{})
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
