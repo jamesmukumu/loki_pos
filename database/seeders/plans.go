@@ -11,12 +11,21 @@ import (
 )
 
 func seedPlans(ctx context.Context) error {
-	_, err := model.Upsert(ctx, planCatalogue(), []string{"name"},
-		"description", "inclusions", "exclusions", "is_published", "payment_plan",
-		"plan_fee_annually", "is_discounted", "discount_percentage", "currency",
-	)
-	if err != nil {
-		return fmt.Errorf("seed plans: %w", err)
+	for _, plan := range planCatalogue() {
+		_, _, err := model.UpdateOrCreate[models.Plan](ctx, db.Values{"name": plan.Name}, db.Values{
+			"description":         plan.Description,
+			"inclusions":          plan.Inclusions,
+			"exclusions":          plan.Exclusions,
+			"is_published":        plan.IsPublished,
+			"payment_plan":        plan.PaymentPlan,
+			"plan_fee_annually":   plan.PlanFeeAnnually,
+			"is_discounted":       plan.IsDiscounted,
+			"discount_percentage": plan.DiscountPercentage,
+			"currency":            plan.Currency,
+		})
+		if err != nil {
+			return fmt.Errorf("seed plan %q: %w", plan.Name, err)
+		}
 	}
 	return nil
 }

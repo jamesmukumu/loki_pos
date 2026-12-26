@@ -9,4 +9,6 @@ var All = []db.Migration{
 	{Name: "0001_01_01_000003_create_jobs_table", Run: createJobsTable},
 	{Name: "2026_12_25_000000_allow_unverified_users", Run: allowUnverifiedUsers},
 	{Name: "2026_12_25_160931_plans", Run: plans},
+	{Name: "2026_12_26_065624_applications", Run: applications},
+	{Name: "2026_12_26_100000_application_progress", Run: applicationProgress},
 }

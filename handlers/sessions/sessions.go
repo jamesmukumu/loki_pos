@@ -1,6 +1,7 @@
 package sessions
 
 import (
+	"app/applications"
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/rate"
@@ -21,7 +22,7 @@ func Store(r *web.Request) *web.Response {
 	if err := auth.AttemptThrottled(r, form.Email, form.Password, form.Remember, rate.PerMinute(5)); err != nil {
 		return web.Fail(err)
 	}
-	return web.RedirectRoute("home")
+	return applications.AfterLogin(r)
 }
 
 func Destroy(r *web.Request) *web.Response {

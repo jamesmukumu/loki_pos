@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
+import ActionLink from '../components/ui/ActionLink';
 import { useState } from 'react';
 import MarketingIcon from '../components/MarketingIcon';
 import MarketingLayout from '../layouts/MarketingLayout';
@@ -162,10 +163,10 @@ function PlanCard({ plan }: { plan: Plan }) {
                     </>
                 )}
             </div>
-            <Link href="/register" className="marketing-button pricing-action">
+            <ActionLink href="/register" className="pricing-action">
                 {free ? 'Start your free trial' : 'Get started'}
                 <MarketingIcon name="arrow" />
-            </Link>
+            </ActionLink>
             <div className="pricing-features">
                 <p className="pricing-features-heading">
                     {free
