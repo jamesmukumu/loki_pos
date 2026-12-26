@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { ThemeToggle } from '../components/ThemeProvider';
 import '../styles/auth.css';
 
 interface Props {
@@ -28,6 +29,9 @@ export default function AuthLayout({ title, subtitle, pageTitle, children, foote
                 </Link>
             </aside>
             <section className="auth-page__content" aria-label="Account access">
+                <div className="auth-theme">
+                    <ThemeToggle />
+                </div>
                 <div className="auth-page__card">
                     <Link href="/" className="auth-page__mobile-brand">
                         LOKI POS

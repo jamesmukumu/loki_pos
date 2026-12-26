@@ -123,7 +123,7 @@ The development script starts:
 
 ## Database migrations and seed data
 
-Authentication pages are available at `/login`, `/register`, `/forgot-password`, and `/reset-password/{token}`. Registration is public and creates non-admin accounts. Login and registration return to `/`; logout is a POST request to `/logout`.
+Authentication pages are available at `/login`, `/register`, `/forgot-password`, and `/reset-password/{token}`. Registration is public and creates non-admin accounts. New accounts and users with incomplete applications are sent to `/applications`; completed accounts return to `/`. Logout is a POST request to `/logout`.
 
 Run `laravel migrate` before registering users. The auth migration allows unverified accounts and empty remember tokens without changing existing account data. With the Go-aware Laravel CLI installed, `laravel dev` starts the development services; `npm run dev` remains available.
 
@@ -150,6 +150,18 @@ go run . db:seed
 
 If the local database needs to be rebuilt during development, use the framework's fresh-migration command after confirming that local data can be discarded.
 
+### Business applications
+
+Run `laravel migrate`, then `laravel db:seed plans`. The three-step application collects business contacts, operating preferences, and a published seeded plan. Each completed step saves to the server. There is one application per account, owned by the authenticated session; a Snowflake reference is assigned on the first save. Give each running app or worker a distinct `SNOWFLAKE_NODE_ID` (0–1023).
+
+Redux Toolkit manages unsent edits and Redux Persist saves them under an account-specific browser key. Refreshing resumes the server's saved progress plus local unsent edits. Logging out or switching accounts clears local draft data; submitted applications are read-only at `/applications/complete`. Clear a stale-tab conflict with **Reload saved version**, which discards unsaved edits on that device.
+
+Applications use Loki's compact workspace typography: Figtree, 28px headings, 14px fields/body text, 13px labels, and 12px helper text. Keep one focused panel and a short three-step header; avoid additional slogans or decorative copy. Step transitions, progress, selection feedback, and completion checks respect `prefers-reduced-motion` and do not delay validation or saving.
+
+Only published, non-deleted plans can be selected. Submission records a plan selection; it does not charge the user or initiate admin approval. Concurrent page reads use bounded goroutines; transactions, owner/application locks, and revision checks protect writes. The migration preserves existing rows and stops for conflicting owner/reference duplicates rather than removing data. TiDB uses TLS (`?tls=true` in `DATABASE_URL`); the local `SESSION_DRIVER=cookie` avoids the framework's TiDB-incompatible database-session upsert.
+
+Run `npm run test:frontend` for the stepper, reducer, and persistence tests, and `go test -race ./...` for backend behavior and race checks.
+
 ## Frontend commands
 
 Check TypeScript without emitting files:
@@ -169,6 +181,27 @@ Build the frontend assets:
 ```bash
 npm run build
 ```
+
+### PrimeReact and Tailwind
+
+PrimeReact 10 is registered globally through Inertia's `withApp`, including SSR. The Lara base theme and PrimeIcons load from `resources/css/app.css`; `resources/css/ui.css` supplies Loki's shared navy, neutral surfaces, Figtree typography, and pill buttons. CSS layers place PrimeReact before application components and Tailwind utilities.
+
+Import components individually:
+
+```tsx
+import Button from '@/components/ui/Button';
+import { InputText } from 'primereact/inputtext';
+
+<div className="flex flex-col gap-4 rounded-lg border border-surface-200 p-6">
+    <label htmlFor="institution">Institution name</label>
+    <InputText id="institution" name="institution_name" className="w-full" />
+    <Button type="submit" label="Continue" icon="pi pi-arrow-right" className="w-full" />
+</div>
+```
+
+Keep submissions inside Inertia's `Form`. Use the shared `Button` for actions and `ActionLink` for Inertia navigation styled as an action. Primary actions use filled navy pills; `variant="secondary"` uses an outlined pill, and `iconOnly` creates a circular control with an accessible label. Use `loading={processing}` on buttons and `invalid={Boolean(errors.field)}` on inputs. Theme-linked Tailwind utilities include `bg-primary`, `text-primary-contrast`, and `border-surface-200`.
+
+The shared `ThemeProvider` applies the homepage's light/dark palettes to marketing, auth, and onboarding. Its toggle persists `loki-pos-theme` and follows the system setting until the user chooses a preference. Add or change brand colors in `ui.css` rather than creating page-specific palettes.
 
 ## Testing
 

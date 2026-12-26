@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { usePage } from '@inertiajs/react';
+import Button from '../ui/Button';
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
     label: string;
@@ -25,7 +26,9 @@ export function Field({ label, error, id, type = 'text', ...props }: FieldProps)
                     aria-describedby={error ? `${inputId}-error` : undefined}
                 />
                 {password && (
-                    <button
+                    <Button
+                        variant="secondary"
+                        iconOnly
                         className="auth-password-toggle"
                         type="button"
                         disabled={props.disabled}
@@ -46,7 +49,7 @@ export function Field({ label, error, id, type = 'text', ...props }: FieldProps)
                             <circle cx="12" cy="12" r="2.5" />
                             {!visible && <path d="m4 20 16-16" />}
                         </svg>
-                    </button>
+                    </Button>
                 )}
             </div>
             <small className="auth-error" id={`${inputId}-error`}>
@@ -66,10 +69,10 @@ export function SubmitButton({
     pending: string;
 }) {
     return (
-        <button className="auth-submit" type="submit" disabled={processing} aria-busy={processing}>
+        <Button className="auth-submit" type="submit" disabled={processing} aria-busy={processing}>
             <span>{processing ? pending : children}</span>
             <span aria-hidden="true">{processing ? '…' : '→'}</span>
-        </button>
+        </Button>
     );
 }
 

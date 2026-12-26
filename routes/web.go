@@ -3,6 +3,11 @@ package routes
 import (
 	"net/http"
 
+	workflow "app/applications"
+	"app/handlers/applicationcompletions"
+	"app/handlers/applications"
+	"app/handlers/applicationsteps"
+	"app/handlers/applicationsubmissions"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/middleware"
@@ -17,7 +22,13 @@ import (
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show).Name("home")
+	route.Get("/", welcome.Show).Name("home").Middleware(workflow.RedirectIncomplete{})
+	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+		route.Get("/applications", applications.Show).Name("applications.show")
+		route.Get("/applications/complete", applicationcompletions.Show).Name("applications.complete")
+		route.Put("/applications/steps/{step}", applicationsteps.Update).Name("applications.steps.update")
+		route.Post("/applications/submissions", applicationsubmissions.Store).Name("applications.submissions.store")
+	})
 	route.Get("/register", registrations.Create).Name("register")
 	route.Post("/register", registrations.Store).Name("register.store")
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {

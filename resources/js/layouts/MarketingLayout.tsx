@@ -2,28 +2,15 @@ import { Form, Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import MarketingIcon from '../components/MarketingIcon';
+import Button from '../components/ui/Button';
+import ActionLink from '../components/ui/ActionLink';
+import { ThemeToggle, useTheme } from '../components/ThemeProvider';
 import type { AuthUser } from '../types/auth';
 import '../styles/marketing.css';
 
 export default function MarketingLayout({ children, user }: { children: ReactNode; user: AuthUser | null }) {
-    const [dark, setDark] = useState(false);
+    const { dark } = useTheme();
     const [open, setOpen] = useState(false);
-
-    useEffect(() => {
-        const preference = window.matchMedia('(prefers-color-scheme: dark)');
-        const sync = () => {
-            let saved: string | null = null;
-            try {
-                saved = localStorage.getItem('loki-pos-theme');
-            } catch {
-                /* Browser storage may be unavailable. */
-            }
-            setDark(saved === 'dark' || (saved !== 'light' && preference.matches));
-        };
-        sync();
-        preference.addEventListener('change', sync);
-        return () => preference.removeEventListener('change', sync);
-    }, []);
 
     useEffect(() => {
         const close = (event: KeyboardEvent) => {
@@ -36,31 +23,26 @@ export default function MarketingLayout({ children, user }: { children: ReactNod
         return () => window.removeEventListener('keydown', close);
     }, [open]);
 
-    const toggleTheme = () => {
-        setDark(!dark);
-        try {
-            localStorage.setItem('loki-pos-theme', dark ? 'light' : 'dark');
-        } catch {
-            /* Keep the in-memory theme. */
-        }
-    };
     const account = user ? (
         <div className="marketing-account">
             <span>{user.name}</span>
+            <Link href="/applications">Your application</Link>
             <Form action="/logout" method="post">
                 {({ processing }) => (
-                    <button type="submit" disabled={processing}>
+                    <Button variant="secondary" type="submit" disabled={processing}>
                         Log out
-                    </button>
+                    </Button>
                 )}
             </Form>
         </div>
     ) : (
         <div className="marketing-account">
-            <Link href="/login">Log in</Link>
-            <Link href="/register" className="marketing-button">
+            <ActionLink href="/login" variant="secondary">
+                Log in
+            </ActionLink>
+            <ActionLink href="/register">
                 Get started <MarketingIcon name="arrow" />
-            </Link>
+            </ActionLink>
         </div>
     );
 
@@ -80,16 +62,10 @@ export default function MarketingLayout({ children, user }: { children: ReactNod
                         <a href="#businesses">Businesses</a>
                     </nav>
                     <div className="marketing-desktop-account">{account}</div>
-                    <button
-                        className="marketing-theme"
-                        type="button"
-                        onClick={toggleTheme}
-                        aria-label={dark ? 'Switch to light appearance' : 'Switch to dark appearance'}
-                        aria-pressed={dark}
-                    >
-                        <MarketingIcon name={dark ? 'moon' : 'sun'} />
-                    </button>
-                    <button
+                    <ThemeToggle className="marketing-theme" />
+                    <Button
+                        variant="secondary"
+                        iconOnly
                         id="marketing-menu-toggle"
                         className="marketing-menu-toggle"
                         type="button"
@@ -99,7 +75,7 @@ export default function MarketingLayout({ children, user }: { children: ReactNod
                         onClick={() => setOpen(!open)}
                     >
                         <MarketingIcon name={open ? 'close' : 'menu'} />
-                    </button>
+                    </Button>
                 </div>
                 {open && (
                     <nav id="marketing-mobile-nav" className="marketing-mobile-nav" aria-label="Mobile navigation">

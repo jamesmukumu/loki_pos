@@ -1,31 +1,23 @@
 .marketing-shell {
-    --page: #fff;
-    --surface: #faf9f5;
-    --ink: #071320;
-    --muted: #626572;
-    --border: #dce1e7;
-    --cta: #020617;
-    --cta-text: #fff;
+    --page: var(--loki-page);
+    --surface: var(--loki-surface);
+    --ink: var(--loki-ink);
+    --muted: var(--loki-muted);
+    --border: var(--loki-border);
+    --cta: var(--loki-cta);
+    --cta-text: var(--loki-cta-text);
     --brand-gradient: linear-gradient(90deg, #e229d9, #8c73dc, #00daca);
     min-height: 100vh;
     background: var(--page);
     color: var(--ink);
-    font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
-    color-scheme: light;
+    font-family: var(--font-sans);
 }
 .marketing-dark {
-    --page: #041322;
-    --surface: #0b1829;
-    --ink: #f1f5f9;
-    --muted: #b8c2cf;
-    --border: #35465a;
-    --cta: #e2e8f0;
-    --cta-text: #0b1829;
     --brand-gradient: linear-gradient(90deg, #f879ec, #b9a0ff, #35e4d3);
     color-scheme: dark;
 }
 .marketing-shell :is(a, button, summary):focus-visible {
-    outline: 2px solid #2dd4bf;
+    outline: 2px solid var(--loki-focus);
     outline-offset: 5px;
 }
 .marketing-shell button,
@@ -100,37 +92,13 @@
 .marketing-desktop-links a:hover {
     color: #0b9c92;
 }
-.marketing-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    border-radius: 9999px;
-    padding: 12px 20px;
-    background: var(--cta);
-    color: var(--cta-text);
-    border: 1px solid transparent;
-    font-size: 14px;
-    line-height: 20px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: opacity 0.2s;
-}
-.marketing-button:hover {
-    opacity: 0.85;
-}
-.marketing-button-outline {
-    background: transparent;
-    border-color: var(--border);
-    color: var(--ink);
-}
 .marketing-theme,
 .marketing-menu-toggle {
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--border);
     border-radius: 50%;
     background: var(--surface);
@@ -466,9 +434,6 @@
 .pricing-card h2 {
     font-size: 38px;
     margin-top: 16px;
-}
-.pricing-action {
-    border-radius: 9px;
 }
 .plan-comparison {
     margin: 64px auto 0;

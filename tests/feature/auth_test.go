@@ -26,7 +26,7 @@ func TestAuthPagesRender(t *testing.T) {
 func TestRegistrationCreatesAnUnverifiedNonAdminAndLogsIn(t *testing.T) {
 	client := tests.New(t)
 	form := url.Values{"name": {"New Cashier"}, "email": {"CASHIER@example.com"}, "phone_number": {"+254712345678"}, "password": {"safe-password"}, "password_confirmation": {"safe-password"}, "is_admin": {"true"}, "sex": {"male"}}
-	client.Post("/register", form).AssertRedirect("/").AssertAuthenticated()
+	client.Post("/register", form).AssertRedirect("/applications").AssertAuthenticated()
 	user, err := model.Query[models.User]().WhereEq("email", "cashier@example.com").First(client.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -44,7 +44,7 @@ func TestRegistrationIsOpenToAuthenticatedUsers(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	client.ActingAs(&user).Get("/register").AssertOK()
-	client.ActingAs(&user).Post("/register", url.Values{"name": {"Another Cashier"}, "email": {"another@example.com"}, "phone_number": {"+254711111111"}, "password": {"safe-password"}, "password_confirmation": {"safe-password"}}).AssertRedirect("/").AssertAuthenticated()
+	client.ActingAs(&user).Post("/register", url.Values{"name": {"Another Cashier"}, "email": {"another@example.com"}, "phone_number": {"+254711111111"}, "password": {"safe-password"}, "password_confirmation": {"safe-password"}}).AssertRedirect("/applications").AssertAuthenticated()
 	client.AssertDatabaseHas("users", db.Values{"email": "another@example.com", "is_admin": false})
 }
 
@@ -60,7 +60,7 @@ func TestLoginRememberAndLogout(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	client.Post("/login", url.Values{"email": {user.Email}, "password": {"wrong-password"}}).AssertInvalid("email").AssertGuest()
-	client.Post("/login", url.Values{"email": {strings.ToUpper(user.Email)}, "password": {"password"}, "remember": {"1"}}).AssertRedirect("/").AssertAuthenticatedAs(&user)
+	client.Post("/login", url.Values{"email": {strings.ToUpper(user.Email)}, "password": {"password"}, "remember": {"1"}}).AssertRedirect("/applications").AssertAuthenticatedAs(&user)
 	client.Refresh(&user)
 	if user.RememberToken == nil || *user.RememberToken == "" {
 		t.Fatal("remember token was not stored")
@@ -101,7 +101,7 @@ func TestPasswordResetFlow(t *testing.T) {
 	client.Get(link.RequestURI()).AssertRedirect("/forgot-password")
 	client.Post("/reset-password", form).AssertInvalid("email")
 	client.Post("/login", url.Values{"email": {user.Email}, "password": {"password"}}).AssertInvalid("email")
-	client.Post("/login", url.Values{"email": {user.Email}, "password": {"new-password"}}).AssertRedirect("/").AssertAuthenticatedAs(&user)
+	client.Post("/login", url.Values{"email": {user.Email}, "password": {"new-password"}}).AssertRedirect("/applications").AssertAuthenticatedAs(&user)
 }
 
 func TestPasswordResetDoesNotExposeUnknownEmailsAndThrottlesResends(t *testing.T) {

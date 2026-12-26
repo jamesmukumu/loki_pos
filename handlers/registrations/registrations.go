@@ -46,7 +46,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.RedirectRoute("home")
+	return web.RedirectRoute("applications.show")
 }
 
 type SignUp struct {
