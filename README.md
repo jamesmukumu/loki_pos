@@ -1,6 +1,6 @@
 # Loki POS
 
-Loki POS is a point-of-sale application being built with Go and Laravel for Go. It combines a Go backend with PostgreSQL persistence and an Inertia-powered React frontend.
+Loki POS is a point-of-sale application being built with Go and Laravel for Go. It combines a Go backend with MySQL persistence and an Inertia-powered React frontend.
 
 The repository currently contains the application foundation: configuration, routing, database migrations, user/authentication models, sessions, cache, queues, seeders, and the initial frontend shell. Sales, inventory, checkout, payment, receipt, and reporting workflows are planned next and are listed in the roadmap below.
 
@@ -8,7 +8,7 @@ The repository currently contains the application foundation: configuration, rou
 
 - Go 1.27
 - Laravel for Go `go.laravel.com v0.5.0`
-- PostgreSQL
+- MySQL
 - Inertia.js with React and TypeScript
 - Vite Plus for frontend development and builds
 - Redis-compatible configuration for cache and queues
@@ -18,7 +18,7 @@ The repository currently contains the application foundation: configuration, rou
 
 The current codebase provides:
 
-- A Laravel Go application bootstrap with PostgreSQL as the database driver.
+- A Laravel Go application bootstrap with MySQL as the database driver.
 - Web routing with a welcome page at `/` and a 404 fallback.
 - An API version endpoint at `/api/version`.
 - A health endpoint at `/up`.
@@ -60,7 +60,7 @@ Install the following before starting development:
 - Go 1.27 or a compatible newer Go release.
 - Node.js 22.18+, 24.11+, or another version supported by `package.json`.
 - npm.
-- PostgreSQL running locally or at a reachable development address.
+- MySQL running locally or at a reachable development address.
 - Redis if Redis-backed cache or queue services are enabled.
 - Git.
 
@@ -85,12 +85,12 @@ On Windows PowerShell, use:
 Copy-Item .env.example .env
 ```
 
-Edit `.env` with the local PostgreSQL connection details. Never commit `.env`; it is intentionally ignored by Git. The committed `.env.example` contains placeholders and safe development defaults only.
+Edit `.env` with the local MySQL connection details. Never commit `.env`; it is intentionally ignored by Git. The committed `.env.example` contains placeholders and safe development defaults only.
 
 The default database URL format is:
 
 ```env
-DATABASE_URL=postgres://postgres:<password>@127.0.0.1:5432/lokipos
+DATABASE_URL=mysql://user:<password>@127.0.0.1:3306/lokipos
 ```
 
 Create the database named in `DATABASE_URL`, then install frontend dependencies:
@@ -131,7 +131,7 @@ Password reset emails use Laravel's queued mail and cache-backed, single-use tok
 
 The auth layout follows Nested Nurturers, adapted for Loki POS. Its locally served retail photograph is from [Unsplash](https://images.unsplash.com/photo-1542838132-92c53300491e).
 
-Feature tests require a PostgreSQL server where the database user can create isolated test databases and connect to the `postgres` maintenance database. Tests never migrate the configured development database.
+Feature tests require a MySQL server where the database user can create isolated test databases and connect to the configured development database. Tests never migrate the configured development database.
 
 The registered migrations create the application and framework support tables. The users table includes:
 

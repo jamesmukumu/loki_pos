@@ -3,10 +3,12 @@ package migrations
 import (
 	"context"
 
-	"go.laravel.com/db"
+	"go.laravel.com/schema"
 )
 
 func allowUnverifiedUsers(ctx context.Context) error {
-	_, err := db.Exec(ctx, "ALTER TABLE users ALTER COLUMN email_verified_at DROP NOT NULL, ALTER COLUMN remember_token DROP NOT NULL")
-	return err
+	return schema.Alter(ctx, "users", func(table *schema.Blueprint) {
+		table.Timestamp("email_verified_at").Nullable().Change()
+		table.String("remember_token").Length(100).Nullable().Change()
+	})
 }
