@@ -83,8 +83,20 @@ if [[ ! -f .initialised ]]; then
   touch .initialised
 fi
 "${compose[@]}" up -d --wait app worker scheduler
-curl --fail --silent --show-error http://127.0.0.1:6000/up >/dev/null
-curl --fail --silent --show-error http://127.0.0.1:6000/api/version >/dev/null
+# Test the actual configured host while connecting directly to the private app socket.
+public_host="$(python3 - <<'HOST_CHECK'
+from pathlib import Path
+from urllib.parse import urlsplit
+import re
+url = next(line.split("=", 1)[1] for line in Path(".env").read_text().splitlines() if line.startswith("APP_URL="))
+parsed = urlsplit(url)
+if parsed.scheme not in ("http", "https") or not re.fullmatch(r"[A-Za-z0-9.-]+(?::[0-9]{1,5})?", parsed.netloc):
+    raise SystemExit("Invalid APP_URL host for deployment smoke test")
+print(parsed.netloc)
+HOST_CHECK
+)"
+curl --fail --silent --show-error -H "Host: $public_host" http://127.0.0.1:6000/up >/dev/null
+curl --fail --silent --show-error -H "Host: $public_host" http://127.0.0.1:6000/api/version >/dev/null
 printf '%s\n' "$1" > .deployed-revision
 rm -f loki-pos.tar.gz
 echo "Healthy release $1 on port 6000"
