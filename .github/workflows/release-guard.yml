@@ -1,0 +1,38 @@
+name: Production release guard
+on:
+  pull_request_target:
+    branches: [prod]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+concurrency:
+  group: release-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  provenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Mark release check pending
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=pending -f context=release-provenance -f description='Validating cherry-pick provenance'
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate from protected base
+        id: validate
+        run: python3 .github/scripts/release_guard.py
+      - name: Publish release status
+        if: always()
+        env:
+          RESULT: ${{ steps.validate.outcome }}
+        run: |
+          state=failure
+          if [ "$RESULT" = success ]; then state=success; fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$state" -f context=release-provenance -f description="Release provenance: $state"

@@ -1,0 +1,157 @@
+name: CI
+on:
+  pull_request:
+    branches: [master, prod]
+  push:
+    branches: [master, prod]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-password
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: lokipos
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      DATABASE_URL: mysql://root:ci-only-password@127.0.0.1:3306/lokipos
+      INERTIA_SSR: 'false'
+      OTEL_SDK_DISABLED: 'true'
+      MAIL_MAILER: log
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - name: Validate migration changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 .github/scripts/migration_guard.py "$BASE_SHA"
+      - name: Verify policy script syntax
+        run: python3 -m py_compile .github/scripts/migration_guard.py .github/scripts/release_guard.py
+      - name: Verify Go dependencies
+        run: go mod verify
+      - name: Install locked frontend dependencies
+        run: npm ci
+      - name: Typecheck, test and build frontend
+        run: |
+          npm run types:check
+          npm run test:frontend
+          npm run build
+      - name: Check Go and run all tests
+        run: |
+          go vet ./...
+          go test -count=1 ./...
+          go build -trimpath -o "$RUNNER_TEMP/lokipos" .
+      - name: Test forward migrations and named seeders on isolated MySQL
+        run: |
+          export APP_KEY="$("$RUNNER_TEMP/lokipos" key:generate --show)"
+          "$RUNNER_TEMP/lokipos" migrate --force
+          "$RUNNER_TEMP/lokipos" migrate --force
+          "$RUNNER_TEMP/lokipos" db:seed plans --force
+          "$RUNNER_TEMP/lokipos" db:seed inventory --force
+          "$RUNNER_TEMP/lokipos" migrate:status
+      - name: Test upgrade from PR target against a separate CI database
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir "$RUNNER_TEMP/base"
+          git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/base"
+          (cd "$RUNNER_TEMP/base"; go build -o "$RUNNER_TEMP/base-app" .)
+          export DATABASE_URL=mysql://root:ci-only-password@127.0.0.1:3306/lokipos_upgrade
+          export APP_KEY="$("$RUNNER_TEMP/lokipos" key:generate --show)"
+          "$RUNNER_TEMP/base-app" migrate --force
+          "$RUNNER_TEMP/lokipos" migrate --force
+          "$RUNNER_TEMP/lokipos" migrate --force
+      - name: Build and smoke production image
+        run: |
+          docker build --tag "loki-pos:$GITHUB_SHA" .
+          docker run --rm --entrypoint test "loki-pos:$GITHUB_SHA" -s /app/public/build/manifest.json
+          export APP_KEY="$("$RUNNER_TEMP/lokipos" key:generate --show)"
+          docker run -d --name lokipos-ci --network host \
+            -e APP_ENV=testing -e APP_KEY -e DATABASE_URL -e APP_DEBUG=false \
+            -e SERVER_HOST=127.0.0.1 -e SERVER_PORT=6000 -e OTEL_SDK_DISABLED=true \
+            "loki-pos:$GITHUB_SHA"
+          trap 'docker rm -f lokipos-ci >/dev/null' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:6000/up
+          curl -fsS http://127.0.0.1:6000/api/version
+          curl -fsS http://127.0.0.1:6000/ >/dev/null
+      - name: Package exact tested production image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
+        run: docker save "loki-pos:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/loki-pos.tar.gz"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
+        with:
+          name: loki-pos-image
+          path: ${{ runner.temp }}/loki-pos.tar.gz
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+  deploy:
+    name: Deploy production
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: vps-production
+    concurrency:
+      group: loki-pos-production
+      cancel-in-progress: false
+    env:
+      VPS_HOST: ${{ secrets.VPS_SSH_HOST }}
+      VPS_USER: ${{ secrets.VPS_SSH_USER }}
+      VPS_DIR: ${{ secrets.VPS_APP_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: loki-pos-image
+          path: ${{ runner.temp }}
+      - name: Configure dedicated SSH identity
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          HOST_KEY: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/loki-pos
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+          test -s ~/.ssh/loki-pos && test -s ~/.ssh/known_hosts
+      - name: Deploy tested image and environment
+        env:
+          VPS_APP_ENV: ${{ secrets.VPS_APP_ENV }}
+        run: |
+          set -euo pipefail
+          test -n "$VPS_APP_ENV"
+          [[ "$VPS_DIR" == /opt/loki-pos ]]
+          ssh_opts=(-i "$HOME/.ssh/loki-pos" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          target="$VPS_USER@$VPS_HOST"
+          # Never deploy a superseded release.
+          test "$(git ls-remote origin refs/heads/prod | cut -f1)" = "$GITHUB_SHA"
+          printf '%s\n' "$VPS_APP_ENV" | ssh "${ssh_opts[@]}" "$target" "umask 077; cat > '$VPS_DIR/.env.next'"
+          scp "${ssh_opts[@]}" compose.production.yml scripts/deploy-production.sh "$RUNNER_TEMP/loki-pos.tar.gz" "$target:$VPS_DIR/"
+          ssh "${ssh_opts[@]}" "$target" "cd '$VPS_DIR' && bash deploy-production.sh '$GITHUB_SHA'"
