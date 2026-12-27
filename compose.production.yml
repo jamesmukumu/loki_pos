@@ -4,6 +4,10 @@ x-app: &app
   env_file: .env
   restart: unless-stopped
   init: true
+  user: "10001:10001"
+  read_only: true
+  tmpfs: [/tmp]
+  stop_grace_period: 35s
   security_opt:
     - no-new-privileges:true
   cap_drop: [ALL]

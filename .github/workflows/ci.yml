@@ -57,7 +57,7 @@ jobs:
       - name: Typecheck, test and build frontend
         run: |
           npm run types:check
-          npm run test:frontend
+          LARAVEL_BYPASS_ENV_CHECK=1 npm run test:frontend
           npm run build
       - name: Check Go and run all tests
         run: |
@@ -152,6 +152,6 @@ jobs:
           target="$VPS_USER@$VPS_HOST"
           # Never deploy a superseded release.
           test "$(git ls-remote origin refs/heads/prod | cut -f1)" = "$GITHUB_SHA"
-          printf '%s\n' "$VPS_APP_ENV" | ssh "${ssh_opts[@]}" "$target" "umask 077; cat > '$VPS_DIR/.env.next'"
-          scp "${ssh_opts[@]}" compose.production.yml scripts/deploy-production.sh "$RUNNER_TEMP/loki-pos.tar.gz" "$target:$VPS_DIR/"
-          ssh "${ssh_opts[@]}" "$target" "cd '$VPS_DIR' && bash deploy-production.sh '$GITHUB_SHA'"
+          printf '%s\n' "$VPS_APP_ENV" | ssh "${ssh_opts[@]}" "$target" "umask 077; cat > '$VPS_DIR/incoming/.env.next'"
+          scp "${ssh_opts[@]}" "$RUNNER_TEMP/loki-pos.tar.gz" "$target:$VPS_DIR/incoming/"
+          ssh "${ssh_opts[@]}" "$target" "sudo -n /usr/local/sbin/lokipos-release '$GITHUB_SHA'"

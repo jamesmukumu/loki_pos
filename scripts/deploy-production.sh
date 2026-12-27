@@ -2,11 +2,29 @@
 set -euo pipefail
 umask 077
 cd /opt/loki-pos
-[[ ${1:-} =~ ^[0-9a-f]{40}$ ]]
+[[ $# == 1 && ${1:-} =~ ^[0-9a-f]{40}$ ]]
 exec 9>.deploy.lock
 flock -n 9
 test -s mysql-root-password
+# The SSH user may upload artifacts only; it cannot edit this script or Compose.
+# Read incoming files with the upload user's privileges, never as root.
+runuser -u lokipos-deploy -- cat /opt/loki-pos/incoming/.env.next > .env.next
+runuser -u lokipos-deploy -- cat /opt/loki-pos/incoming/loki-pos.tar.gz > loki-pos.tar.gz
 test -s .env.next
+# Refuse Compose, Docker or shell escape variables in the uploaded environment.
+python3 - <<'ENV_CHECK'
+import re
+from pathlib import Path
+allowed = set("APP_NAME APP_ENV APP_DEBUG APP_KEY APP_URL DATABASE_URL MYSQL_PASSWORD SESSION_DRIVER SESSION_ENCRYPT CACHE_STORE QUEUE_CONNECTION DB_QUEUE FILESYSTEM_DISK INERTIA_SSR LOG_CHANNEL LOG_LEVEL BROADCAST_CONNECTION MAIL_MAILER MAIL_FROM_ADDRESS MAIL_FROM_NAME RESEND_API_KEY SMS_SENDER SMS_FROM TELNYX_KEY TELNYX_MESSAGING_PROFILE_ID OTEL_SDK_DISABLED INVENTORY_CLAMAV_ADDRESS".split())
+seen = set()
+for line in Path(".env.next").read_text().splitlines():
+    key, sep, value = line.partition("=")
+    if not sep or key not in allowed or key in seen or "$" in value or chr(96) in value:
+        raise SystemExit("Invalid or duplicate production setting")
+    seen.add(key)
+if not {"APP_KEY", "DATABASE_URL", "MYSQL_PASSWORD", "APP_ENV", "APP_DEBUG"} <= seen:
+    raise SystemExit("Missing production configuration")
+ENV_CHECK
 grep -qx 'APP_ENV=production' .env.next
 grep -qx 'APP_DEBUG=false' .env.next
 # Prevent accidental replacement of the production application/encryption and database keys.
@@ -19,7 +37,7 @@ export POS_IMAGE="loki-pos:$1"
 docker load -i loki-pos.tar.gz
 docker image inspect "$POS_IMAGE" >/dev/null
 mv .env.next .env
-compose=(docker compose -f compose.production.yml)
+compose=(docker compose --project-name loki-pos --env-file /opt/loki-pos/.env -f /opt/loki-pos/compose.production.yml)
 "${compose[@]}" config --quiet
 "${compose[@]}" up -d --wait db
 # Quiesce writers before backup and migration. Never automatically reverse a database migration.
