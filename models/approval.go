@@ -11,6 +11,8 @@ import (
 
 type Approval struct {
 	model.Model
+	SourceDocumentID int64      `json:"source_document_id,string"`
+	SourceHash       string     `json:"-"`
 	ID               int64      `json:"id,string"`
 	BusinessID       int64      `json:"business_id,string"`
 	BranchID         int64      `json:"branch_id,string"`

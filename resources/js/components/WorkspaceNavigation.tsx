@@ -106,6 +106,9 @@ export default function WorkspaceNavigation({
             allowed: [
                 'approvals.manage',
                 'purchasing.approve',
+                'transfers.approve',
+                'supplier_returns.approve',
+                'inventory.opening.approve',
                 'adjustments.approve',
                 'counts.reconcile',
                 'transfers.resolve_loss',

@@ -17,6 +17,10 @@ import (
 
 func newID(ctx context.Context) int64 { return services.From(ctx).Snowflake.Generate().Int64() }
 
+func RecordAudit(ctx context.Context, actor models.WorkspaceAccess, branchID int64, operation, resource string, id int64, reason string, changes any) error {
+	return audit(ctx, actor, branchID, operation, resource, id, reason, changes)
+}
+
 func Invalid(field, message string) error {
 	return &web.InputError{Fields: validation.Errors{{Field: field, Messages: []string{message}}}}
 }

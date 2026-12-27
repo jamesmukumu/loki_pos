@@ -19,7 +19,7 @@ transfers.view transfers.request transfers.approve transfers.allocate transfers.
 counts.create counts.enter counts.review counts.reconcile counts.assign counts.cancel adjustments.create adjustments.approve adjustments.post inventory.quarantine.manage
 sales.fulfill sales.return credit.view credit.issue credit.limits.manage credit.exceptions.approve credit.receipts.post credit.writeoff.approve
 supplier_finance.view supplier_finance.post reports.inventory.view reports.sales.view reports.margin.view reports.credit.view reports.export
-staff.manage roles.manage approvals.manage audit.view ownership.transfer profile.update inventory.period.close devices.manage labels.templates.manage`)
+staff.manage roles.manage approvals.manage audit.view ownership.transfer profile.update inventory.period.close devices.manage labels.templates.manage inventory.opening.create inventory.opening.approve inventory.opening.post`)
 
 type RoleDefinition struct {
 	Key, Name   string

@@ -2,7 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Tooltip } from 'primereact/tooltip';
 import { ThemeToggle } from '../components/ThemeProvider';
-import { screens } from '../pages/Admin/fixtures';
+import { screens } from '../pages/Admin/navigation';
 import '../styles/admin.css';
 import WorkspaceNavigation, { BusinessSelector } from '../components/WorkspaceNavigation';
 import { AdminExperienceProvider, PendingActionsNavigation, DashboardTourButton } from '../components/AdminExperience';
@@ -87,7 +87,7 @@ export default function AdminLayout({
     const sidebar = useRef<HTMLElement>(null);
     const account = useRef<HTMLDivElement>(null);
     const iconOnly = collapsed && !mobile;
-    const inventoryPreview = url.startsWith('/admin/inventory/');
+    const inventorySection = url.startsWith('/admin/inventory/');
 
     useEffect(() => {
         try {
@@ -339,7 +339,7 @@ export default function AdminLayout({
                         </div>
                         <div className="admin-topbar-actions">
                             <BusinessSelector />
-                            {inventoryPreview && <span className="admin-demo-dot">UI preview</span>}
+                            {inventorySection && <span className="admin-demo-dot">Live inventory</span>}
                             <ThemeToggle />
                             <DashboardTourButton header />
                             <div className="admin-account" ref={account}>
@@ -385,8 +385,10 @@ export default function AdminLayout({
                         </div>
                         {children}
                         <footer className="admin-footer">
-                            <span>LokiPOS · {inventoryPreview ? 'Inventory & Stock' : 'Workspace'}</span>
-                            <span>{inventoryPreview ? 'Sample data · Preview only' : 'Business administration'}</span>
+                            <span>LokiPOS · {inventorySection ? 'Inventory & Stock' : 'Workspace'}</span>
+                            <span>
+                                {inventorySection ? 'Live workspace · Stock operations' : 'Business administration'}
+                            </span>
                         </footer>
                     </main>
                 </div>

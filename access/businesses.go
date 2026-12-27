@@ -86,6 +86,9 @@ func Activate(ctx context.Context, userID int64, form Activation) (models.Busine
 				return err
 			}
 		}
+		if err := models.EnsureInventoryDefaults(ctx, business.ID); err != nil {
+			return err
+		}
 		return audit(ctx, models.WorkspaceAccess{Business: business, Membership: member}, 0, "business.activated", "business", business.ID, "Owner activation", map[string]any{"source_application_id": application.ID})
 	})
 	return business, err

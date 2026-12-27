@@ -28,7 +28,7 @@ func Index(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
-		if filters.Category != "" && filters.Category != "invitations" && filters.Category != "approvals" && filters.Category != "setup" {
+		if filters.Category != "" && filters.Category != "invitations" && filters.Category != "approvals" && filters.Category != "setup" && filters.Category != "inventory" {
 			return web.Abort(422)
 		}
 		href, description := "/applications", "Complete your application to create a workspace."
@@ -41,7 +41,7 @@ func Index(r *web.Request) *web.Response {
 			description = "Create your business, first branch and owner access."
 		}
 		summary := access.ActionSummary{Total: 1, Counts: map[string]int64{"setup": 1}, Page: 1, GeneratedAt: date.Now(r), Items: []access.PendingAction{{Key: "workspace-setup", Category: "setup", Title: "Set up your workspace", Description: description, CreatedAt: date.Now(r), Href: href, Label: "Continue setup", Severity: "attention"}}}
-		if filters.Category != "" && filters.Category != "setup" {
+		if filters.Category != "" && filters.Category != "setup" && filters.Category != "inventory" {
 			summary.Total = 0
 			summary.Items = []access.PendingAction{}
 		}
@@ -64,7 +64,7 @@ func Show(r *web.Request) *web.Response {
 	if filters.Page < 1 {
 		filters.Page = 1
 	}
-	if filters.Page > 10000 || (filters.Category != "" && filters.Category != "invitations" && filters.Category != "approvals" && filters.Category != "setup") {
+	if filters.Page > 10000 || (filters.Category != "" && filters.Category != "invitations" && filters.Category != "approvals" && filters.Category != "setup" && filters.Category != "inventory") {
 		return web.Abort(422)
 	}
 	actor := access.From(r)

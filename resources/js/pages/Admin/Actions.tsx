@@ -46,6 +46,7 @@ export default function Actions({
                         ['invitations', 'Invitations'],
                         ['approvals', 'Approvals'],
                         ['setup', 'Setup'],
+                        ['inventory', 'Inventory'],
                     ].map(([key, label]) => (
                         <Link
                             key={key}

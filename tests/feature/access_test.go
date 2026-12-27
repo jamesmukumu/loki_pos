@@ -129,7 +129,7 @@ func TestBatch1BranchScopeAndImmediateRoleRevision(t *testing.T) {
 		t.Fatal("branch assignment leaked scope")
 	}
 	client.ActingAs(&user).PutJSON("/business-context", map[string]string{"business_id": strconv.FormatInt(business.ID, 10), "branch_id": strconv.FormatInt(branches[0].ID, 10)}).AssertRedirect("/admin")
-	client.ActingAs(&user).Get("/admin").AssertOK().AssertInertia("Admin/Inventory").AssertProp("active_branch_id", strconv.FormatInt(branches[0].ID, 10))
+	client.ActingAs(&user).Get("/admin").AssertOK().AssertInertia("Admin/InventoryWorkspace").AssertProp("active_branch_id", strconv.FormatInt(branches[0].ID, 10))
 	client.ActingAs(&user).PutJSON("/business-context", map[string]string{"business_id": strconv.FormatInt(business.ID, 10), "branch_id": strconv.FormatInt(branches[1].ID, 10)}).AssertNotFound()
 	role := roleFor(t, client.Context(), business.ID, "stock-clerk")
 	if err := access.SaveRole(client.Context(), owner.ID, business.ID, role.ID, access.RoleInput{Name: role.Name, Revision: role.Revision, Permissions: []string{"business.view"}}); err != nil {
