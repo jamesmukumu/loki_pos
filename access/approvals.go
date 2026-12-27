@@ -13,7 +13,7 @@ import (
 	"app/models"
 )
 
-var approvalRequestPermissions = map[string]string{"purchasing.approve": "purchasing.create", "adjustments.approve": "adjustments.create", "counts.reconcile": "counts.enter", "transfers.resolve_loss": "transfers.dispatch", "credit.exceptions.approve": "credit.issue", "credit.writeoff.approve": "credit.view"}
+var approvalRequestPermissions = map[string]string{"purchasing.approve": "purchasing.create", "adjustments.approve": "adjustments.create", "counts.reconcile": "counts.enter", "transfers.resolve_loss": "transfers.dispatch", "credit.exceptions.approve": "credit.issue", "credit.writeoff.approve": "credit.view", "transfers.approve": "transfers.request", "supplier_returns.approve": "supplier_returns.create", "inventory.opening.approve": "inventory.opening.create"}
 
 type PolicyInput struct {
 	ThresholdMinor int64 `json:"threshold_minor,string"`
@@ -73,6 +73,13 @@ func RequestApproval(ctx context.Context, userID, businessID int64, form Approva
 		return Invalid("operation", "Unknown approval operation.")
 	}
 	return Change(ctx, userID, businessID, permission, form.BranchID, func(ctx context.Context, actor models.WorkspaceAccess) error {
+		count, err := model.Query[models.StockDocument]().WhereEq("business_id", businessID).WhereEq("reference", form.DocumentRef).Count(ctx)
+		if err != nil {
+			return err
+		}
+		if count > 0 {
+			return Invalid("document_ref", "Submit inventory approvals from the source document screen.")
+		}
 		policy, err := model.Query[models.ApprovalPolicy]().WhereEq("business_id", businessID).WhereEq("operation", form.Operation).First(ctx)
 		if err != nil {
 			return err
@@ -121,6 +128,31 @@ func DecideApproval(ctx context.Context, userID, businessID, id int64, form Deci
 		}
 		if item.RequestedBy == actor.Membership.ID {
 			return auth.Deny("You cannot approve or reject your own request.")
+		}
+		if item.SourceDocumentID != 0 {
+			doc, err := model.Query[models.StockDocument]().WhereEq("business_id", businessID).WhereEq("id", item.SourceDocumentID).LockForUpdate().First(ctx)
+			if err != nil {
+				return err
+			}
+			if doc.CreatedBy == actor.Membership.ID || doc.UpdatedBy == actor.Membership.ID {
+				return auth.Deny("Another authorized member must independently review this document.")
+			}
+			if doc.Kind == "count" {
+				counted, err := models.HasCounted(ctx, businessID, doc.ID, actor.Membership.ID)
+				if err != nil {
+					return err
+				}
+				if counted {
+					return auth.Deny("A counter cannot approve their own stocktake.")
+				}
+			}
+			hash, err := models.StockApprovalHash(ctx, doc)
+			if err != nil {
+				return err
+			}
+			if doc.ApprovalID != item.ID || doc.Status != "pending_approval" || doc.CommercialRevision != item.DocumentRevision || item.SourceHash != hash {
+				return Invalid("approval", "The source document changed. Request approval for its current commercial revision.")
+			}
 		}
 		policy, err := model.Query[models.ApprovalPolicy]().WhereEq("business_id", businessID).WhereEq("operation", item.Operation).First(ctx)
 		if err != nil {

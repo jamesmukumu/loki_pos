@@ -24,6 +24,7 @@ import (
 
 func Web(route *routing.Router, cfg *config.Config) {
 	workspaceRoutes(route)
+	inventoryRoutes(route)
 	route.Get("/", welcome.Show).Name("home").Middleware(workflow.RedirectIncomplete{})
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Get("/admin", adminpreview.Show).Name("admin.overview")

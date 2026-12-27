@@ -1,0 +1,66 @@
+export const screens = [
+    {
+        key: 'overview',
+        title: 'Overview',
+        icon: 'th-large',
+        path: '/admin',
+        subtitle: 'A clearer picture of your inventory. A better next move.',
+    },
+    {
+        key: 'products',
+        title: 'Products',
+        icon: 'box',
+        path: '/admin/inventory/products',
+        subtitle: 'Every product, variant and SKU, in one place.',
+    },
+    {
+        key: 'stock',
+        title: 'Stock by Branch',
+        icon: 'building',
+        path: '/admin/inventory/stock',
+        subtitle: 'Know what is available, and exactly where it belongs.',
+    },
+    {
+        key: 'purchasing',
+        title: 'Purchasing & Suppliers',
+        icon: 'shopping-bag',
+        path: '/admin/inventory/purchasing',
+        subtitle: 'From a supplier order to stock on your shelves.',
+    },
+    {
+        key: 'transfers',
+        title: 'Transfers',
+        icon: 'arrow-right-arrow-left',
+        path: '/admin/inventory/transfers',
+        subtitle: 'Keep every branch connected, with every movement accounted for.',
+    },
+    {
+        key: 'stocktaking',
+        title: 'Stocktaking',
+        icon: 'list-check',
+        path: '/admin/inventory/stocktaking',
+        subtitle: 'Count with confidence. Keep your records in step with your shelves.',
+    },
+    {
+        key: 'adjustments',
+        title: 'Adjustments',
+        icon: 'sliders-h',
+        path: '/admin/inventory/adjustments',
+        subtitle: 'A clear record of corrections, damage and stock exceptions.',
+    },
+    {
+        key: 'tracking',
+        title: 'Lots & Serials',
+        icon: 'barcode',
+        path: '/admin/inventory/tracking',
+        subtitle: 'Follow each batch and individual unit through your business.',
+    },
+    {
+        key: 'reports',
+        title: 'Reports',
+        icon: 'chart-bar',
+        path: '/admin/inventory/reports',
+        subtitle: 'Turn stock visibility into a better next decision.',
+    },
+] as const;
+export type ScreenKey = (typeof screens)[number]['key'];

@@ -29,7 +29,7 @@ func Index(r *web.Request) *web.Response {
 	actor := access.From(r)
 	if section == "approvals" {
 		allowed := actor.CanAny("approvals.manage")
-		for _, key := range []string{"purchasing.approve", "adjustments.approve", "counts.reconcile", "transfers.resolve_loss", "credit.exceptions.approve", "credit.writeoff.approve"} {
+		for _, key := range []string{"purchasing.approve", "transfers.approve", "supplier_returns.approve", "inventory.opening.approve", "adjustments.approve", "counts.reconcile", "transfers.resolve_loss", "credit.exceptions.approve", "credit.writeoff.approve"} {
 			allowed = allowed || actor.CanAny(key)
 		}
 		if !allowed {
@@ -154,9 +154,10 @@ func Index(r *web.Request) *web.Response {
 		props["audit_events"] = items
 	case "approvals":
 		query := model.Query[models.Approval]().WhereEq("business_id", actor.Business.ID)
+		query = models.CurrentApprovals(query, actor.Membership.ID)
 		query = query.WhereGroup(func(q *model.Builder[models.Approval]) *model.Builder[models.Approval] {
 			q = q.WhereRaw("1 = 0")
-			for _, operation := range []string{"purchasing.approve", "adjustments.approve", "counts.reconcile", "transfers.resolve_loss", "credit.exceptions.approve", "credit.writeoff.approve"} {
+			for _, operation := range []string{"purchasing.approve", "transfers.approve", "supplier_returns.approve", "inventory.opening.approve", "adjustments.approve", "counts.reconcile", "transfers.resolve_loss", "credit.exceptions.approve", "credit.writeoff.approve"} {
 				if actor.Can(operation, 0) {
 					q = q.OrWhereEq("operation", operation)
 					continue
@@ -183,7 +184,15 @@ func Index(r *web.Request) *web.Response {
 		if len(items) > 25 {
 			items = items[:25]
 		}
-		props["approvals"] = items
+		approvalRows := []map[string]any{}
+		for _, item := range items {
+			row := map[string]any{"id": strconv.FormatInt(item.ID, 10), "operation": item.Operation, "document_ref": item.DocumentRef, "document_revision": strconv.FormatInt(item.DocumentRevision, 10), "requested_by": strconv.FormatInt(item.RequestedBy, 10), "status": item.Status, "branch_id": strconv.FormatInt(item.BranchID, 10), "reason": item.Reason, "source_document_id": strconv.FormatInt(item.SourceDocumentID, 10)}
+			if actor.Can("inventory.cost.view", item.BranchID) {
+				row["amount_minor"] = strconv.FormatInt(item.AmountMinor, 10)
+			}
+			approvalRows = append(approvalRows, row)
+		}
+		props["approvals"] = approvalRows
 		if actor.Can("approvals.manage", 0) {
 			policies, err := model.Query[models.ApprovalPolicy]().WhereEq("business_id", actor.Business.ID).OrderBy("operation").Get(r)
 			if err != nil {

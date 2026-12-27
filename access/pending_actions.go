@@ -84,6 +84,7 @@ func LoadActions(ctx context.Context, actor models.WorkspaceAccess, branchID int
 	}
 	approvalQuery := func() *model.Builder[models.Approval] {
 		q := model.Query[models.Approval]().WhereEq("business_id", actor.Business.ID).WhereEq("status", "pending").Where("requested_by", "!=", actor.Membership.ID)
+		q = models.CurrentApprovals(q, actor.Membership.ID)
 		q = q.WhereExists(db.Table("approval_policies as p").Select("p.id").WhereEq("p.business_id", actor.Business.ID).WhereColumn("p.operation", "=", "approvals.operation").WhereColumn("p.revision", "=", "approvals.policy_revision"))
 		if branchID != 0 {
 			q = q.WhereEq("branch_id", branchID)
@@ -124,6 +125,26 @@ func LoadActions(ctx context.Context, actor models.WorkspaceAccess, branchID int
 			return model.Query[models.Branch]().WhereEq("business_id", actor.Business.ID).WhereEq("status", "active").WhereIn("id", locationBranches).WhereNotIn("id", db.Table("locations").Select("branch_id").WhereEq("business_id", actor.Business.ID).WhereEq("status", "active"))
 		}, func(branch models.Branch) PendingAction {
 			return PendingAction{Key: "location-setup:" + strconv.FormatInt(branch.ID, 10), Category: "setup", Title: "Add an active stock location", Description: branch.Name + " needs a location before stock can be organized here.", BranchID: branch.ID, BranchName: branch.Name, CreatedAt: branch.CreatedAt, Href: base + "/settings/locations?branch=" + strconv.FormatInt(branch.ID, 10), Label: "Set up location", Severity: "attention"}
+		}))
+	}
+	countBranches := []int64{}
+	for _, branch := range actor.Branches {
+		if (actor.Can("counts.assign", branch.ID) || actor.Can("counts.cancel", branch.ID)) && (branchID == 0 || branch.ID == branchID) {
+			countBranches = append(countBranches, branch.ID)
+		}
+	}
+	if len(countBranches) > 0 {
+		sources = append(sources, sourceFor("inventory", func() *model.Builder[models.StockDocument] {
+			return model.Query[models.StockDocument]().WhereEq("business_id", actor.Business.ID).WhereEq("kind", "count").WhereIn("branch_id", countBranches).WhereIn("status", []string{"counting", "recount_required", "submitted", "pending_approval"})
+		}, func(doc models.StockDocument) PendingAction {
+			return PendingAction{Key: "count-freeze:" + strconv.FormatInt(doc.ID, 10), Category: "inventory", Title: "Stocktake location remains frozen", Description: doc.Reference + " · Complete coverage, review and reconcile, or supervise cancellation.", BranchID: doc.BranchID, BranchName: branchNames[doc.BranchID], CreatedAt: doc.CreatedAt, Href: "/admin/inventory/stocktaking?branch=0&record=" + strconv.FormatInt(doc.ID, 10), Label: "Open stocktake", Severity: "attention"}
+		}))
+	}
+	if actor.Can("catalogue.manage", 0) {
+		sources = append(sources, sourceFor("inventory", func() *model.Builder[models.InventoryOutbox] {
+			return model.Query[models.InventoryOutbox]().WhereEq("business_id", actor.Business.ID).WhereEq("status", "failed").WhereIn("event_type", []string{"media.process", "labels.render", "catalogue.import"})
+		}, func(event models.InventoryOutbox) PendingAction {
+			return PendingAction{Key: "inventory-job:" + strconv.FormatInt(event.ID, 10), Category: "inventory", Title: "Inventory processing needs attention", Description: strings.ReplaceAll(event.EventType, ".", " · ") + " · " + event.LastError, CreatedAt: event.CreatedAt, Href: "/admin/inventory/products", Label: "Review inventory jobs", Severity: "danger"}
 		}))
 	}
 	ctx, cancel := context.WithCancel(ctx)

@@ -13,6 +13,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/inventoryjobs"
 	"app/jobs"
 	"app/listeners"
 	"app/models"
@@ -47,7 +48,7 @@ func Options() laravel.Options {
 		Commands:  commands.All,
 		Schedule:  commands.Schedule,
 		Listeners: listeners.All,
-		Jobs:      jobs.All,
+		Jobs:      append(jobs.All, inventoryjobs.Work{}),
 
 		Services: laravel.BuildServices(services.New),
 	}

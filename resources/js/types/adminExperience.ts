@@ -1,6 +1,6 @@
 export type PendingAction = {
     key: string;
-    category: 'invitations' | 'approvals' | 'setup';
+    category: 'invitations' | 'approvals' | 'setup' | 'inventory';
     title: string;
     description: string;
     branch_id: string;
