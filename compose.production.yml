@@ -1,0 +1,66 @@
+name: loki-pos
+x-app: &app
+  image: ${POS_IMAGE:?Set POS_IMAGE to the tested release image}
+  env_file: .env
+  restart: unless-stopped
+  init: true
+  user: "10001:10001"
+  read_only: true
+  tmpfs: [/tmp]
+  stop_grace_period: 35s
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  volumes:
+    - storage:/app/storage
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: lokipos
+      MYSQL_USER: lokipos
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Missing database password}
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+    secrets: [mysql_root_password]
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  app:
+    <<: *app
+    environment:
+      SNOWFLAKE_NODE_ID: '1'
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: '6000'
+    ports:
+      - "127.0.0.1:6000:6000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:6000/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  worker:
+    <<: *app
+    environment:
+      SNOWFLAKE_NODE_ID: '2'
+    command: ["queue:work"]
+  scheduler:
+    <<: *app
+    environment:
+      SNOWFLAKE_NODE_ID: '3'
+    command: ["schedule:work"]
+
+secrets:
+  mysql_root_password:
+    file: ./mysql-root-password
+volumes:
+  mysql:
+  storage:
