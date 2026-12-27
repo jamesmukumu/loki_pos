@@ -246,6 +246,89 @@ Configuration belongs in environment variables. Do not commit:
 
 Use `.env.example` as the safe template for required configuration. If a secret is accidentally committed, revoke or rotate it immediately, remove it from the affected history, and verify that it is no longer present in the repository.
 
+## Batch 1: workspace and access management
+
+Batch 1 adds business activation, users and invitations, tenant and branch scoped roles,
+branches and locations, independent approvals, and audit history. Inventory pages still
+show sample data; catalogue, stock movements, purchasing, and sales belong to later batches.
+
+Apply the forward migrations and synchronize the permission catalogue:
+
+```bash
+go run . migrate
+go run . db:seed access
+```
+
+Assign a distinct `SNOWFLAKE_NODE_ID` (0–1023) to every process that generates IDs,
+including web, queue, and maintenance processes. New tables have matching models and
+indexed Snowflake references. Existing user and application identifiers are preserved.
+
+After completing onboarding, open `/admin/activation` to create a workspace with its
+first branch, location, and protected owner role. Use **Users & Access** for staff,
+invitations, roles, approval policies, and audit history; use **Settings** for business,
+branch, and location details. Business and branch selectors only expose authorized scopes.
+Permission and membership changes take effect on the next request. Ownership transfer is
+explicit and transactional; users cannot remove their own access or approve their own requests.
+
+Invitations expire after 48 hours. Resending invalidates the previous link. Configure the
+mail transport and run `go run . queue:work` for delivery; the default log mailer writes
+messages locally. Invitation tokens are encrypted in queue payloads and stored as digests
+in invitation records. Approval records are bound to a document revision; later inventory
+workflows must check and consume the matching approval when posting their transactions.
+
+The access feature suite covers tenant isolation, branch scopes, immediate revocation,
+invitation expiry and replay, owner safeguards, and independent approval decisions:
+
+```bash
+go test ./...
+go vet ./...
+npm run check
+npm run test:frontend
+npm run build:ssr
+```
+
+## Admin guidance and pending actions
+
+The dashboard and **Pending actions** sidebar badge show live Batch 1 work: approvals
+the current member can decide, expired or failed/blocked invitations, and workspace or
+stock-location setup gaps. Counts follow business permissions and branch context;
+business-wide invitation issues remain visible across branch selections. Resolving the
+underlying record removes the task. Inventory statistics remain labelled sample data.
+
+The illustrated welcome guide opens on the first workspace dashboard visit. It supports
+Next, Back, skipping, screen links, and replay through **Take a tour**. Progress is stored
+per user, workspace, and guide version, so skipping or finishing persists across devices.
+The guide and confirmation flows use accessible PrimeReact dialogs rather than native
+browser confirmation windows. Run `go run . migrate` to add guide progress and the action
+lookup indexes when upgrading an existing environment.
+
+Use **Dashboard walkthrough** (on the dashboard or in the account menu), or **Show me how
+to use the dashboard** in the welcome guide, for a practical tour of the real controls.
+It highlights each control, opens the relevant sidebar menus, and illustrates the steps
+for settings, branches/locations, team access, invitations, approvals, audit, and inventory
+previews. **Open page** saves the current step and takes you to that page without submitting
+any task. Progress is saved independently from the welcome guide; replay resumes unfinished
+walkthroughs. Steps follow the member's current permissions, and sidebar state is restored
+when the tour ends. This uses the existing guide-progress table; no new migration is needed.
+
+Action summaries refresh on navigation, focus, and every minute while the page is visible.
+The action centre refreshes its list at the same interval. No email reminders or inventory
+posting workflows are introduced by these screens.
+
+## Personal profiles
+
+Use **View profile** in the account menu to see your own name, login email, phone number
+and account creation date. The account menu keeps Profile and Sign out; guidance remains
+available through the header's **Dashboard tour** button.
+
+Only an active owner of the selected business with the protected `profile.update`
+permission can edit their own name and phone number. Login email stays read-only.
+Staff and administrators have read-only profiles, and profile editing cannot be granted
+through custom roles. Personal changes apply across the user's workspaces and are audited
+in the business authorizing the update. Account deletion and staff-profile editing are
+not exposed. Existing installations should run `go run . db:seed access` to add the new
+permission to protected owner roles; no schema migration is required.
+
 ## License
 
 This project is distributed under the license in [LICENSE.md](LICENSE.md).

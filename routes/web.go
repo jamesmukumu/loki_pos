@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	workflow "app/applications"
+	"app/handlers/adminpreview"
 	"app/handlers/applicationcompletions"
 	"app/handlers/applications"
 	"app/handlers/applicationsteps"
@@ -22,8 +23,13 @@ import (
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
+	workspaceRoutes(route)
 	route.Get("/", welcome.Show).Name("home").Middleware(workflow.RedirectIncomplete{})
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+		route.Get("/admin", adminpreview.Show).Name("admin.overview")
+		for _, screen := range []string{"products", "stock", "purchasing", "transfers", "stocktaking", "adjustments", "tracking", "reports"} {
+			route.Get("/admin/inventory/"+screen, adminpreview.Show).Name("admin.inventory." + screen)
+		}
 		route.Get("/applications", applications.Show).Name("applications.show")
 		route.Get("/applications/complete", applicationcompletions.Show).Name("applications.complete")
 		route.Put("/applications/steps/{step}", applicationsteps.Update).Name("applications.steps.update")
