@@ -13,17 +13,24 @@ runuser -u lokipos-deploy -- cat /opt/loki-pos/incoming/loki-pos.tar.gz > loki-p
 test -s .env.next
 # Refuse Compose, Docker or shell escape variables in the uploaded environment.
 python3 - <<'ENV_CHECK'
-import re
+import base64, re
 from pathlib import Path
 allowed = set("APP_NAME APP_ENV APP_DEBUG APP_KEY APP_URL DATABASE_URL MYSQL_PASSWORD SESSION_DRIVER SESSION_ENCRYPT CACHE_STORE QUEUE_CONNECTION DB_QUEUE FILESYSTEM_DISK INERTIA_SSR LOG_CHANNEL LOG_LEVEL BROADCAST_CONNECTION MAIL_MAILER MAIL_FROM_ADDRESS MAIL_FROM_NAME RESEND_API_KEY SMS_SENDER SMS_FROM TELNYX_KEY TELNYX_MESSAGING_PROFILE_ID OTEL_SDK_DISABLED INVENTORY_CLAMAV_ADDRESS".split())
 seen = set()
+values = {}
 for line in Path(".env.next").read_text().splitlines():
     key, sep, value = line.partition("=")
     if not sep or key not in allowed or key in seen or "$" in value or chr(96) in value:
         raise SystemExit("Invalid or duplicate production setting")
     seen.add(key)
+    values[key] = value
 if not {"APP_KEY", "DATABASE_URL", "MYSQL_PASSWORD", "APP_ENV", "APP_DEBUG"} <= seen:
     raise SystemExit("Missing production configuration")
+password = values["MYSQL_PASSWORD"]
+if not re.fullmatch(r"[0-9a-f]{64}", password) or values["DATABASE_URL"] != f"mysql://lokipos:{password}@db:3306/lokipos":
+    raise SystemExit("Database connection must target the dedicated POS database")
+if not values["APP_KEY"].startswith("base64:") or len(base64.b64decode(values["APP_KEY"][7:], validate=True)) != 32:
+    raise SystemExit("Invalid application key")
 ENV_CHECK
 grep -qx 'APP_ENV=production' .env.next
 grep -qx 'APP_DEBUG=false' .env.next
@@ -34,6 +41,28 @@ if [[ -f .env ]]; then
   done
 fi
 export POS_IMAGE="loki-pos:$1"
+# A deployment artifact must not be able to replace the database or any other image.
+python3 - "$POS_IMAGE" <<'IMAGE_CHECK'
+import json, sys, tarfile
+with tarfile.open("loki-pos.tar.gz", "r:gz") as archive:
+    member = archive.getmember("manifest.json")
+    if not member.isfile() or member.size > 1000000:
+        raise SystemExit("Invalid image manifest")
+    manifest = json.load(archive.extractfile(member))
+    if len(manifest) != 1 or manifest[0].get("RepoTags") != [sys.argv[1]]:
+        raise SystemExit("Unexpected image tags")
+    try:
+        repositories = archive.getmember("repositories")
+    except KeyError:
+        repositories = None
+    if repositories is not None:
+        if not repositories.isfile() or repositories.size > 1000000:
+            raise SystemExit("Invalid repositories manifest")
+        names = json.load(archive.extractfile(repositories))
+        repo, tag = sys.argv[1].split(":")
+        if set(names) != {repo} or set(names[repo]) != {tag}:
+            raise SystemExit("Unexpected repository tags")
+IMAGE_CHECK
 docker load -i loki-pos.tar.gz
 docker image inspect "$POS_IMAGE" >/dev/null
 mv .env.next .env

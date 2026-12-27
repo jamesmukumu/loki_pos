@@ -4,6 +4,7 @@ on:
     branches: [master, prod]
   push:
     branches: [master, prod]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -99,10 +100,10 @@ jobs:
           curl -fsS http://127.0.0.1:6000/api/version
           curl -fsS http://127.0.0.1:6000/ >/dev/null
       - name: Package exact tested production image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/prod'
         run: docker save "loki-pos:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/loki-pos.tar.gz"
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/prod'
         with:
           name: loki-pos-image
           path: ${{ runner.temp }}/loki-pos.tar.gz
@@ -112,7 +113,7 @@ jobs:
   deploy:
     name: Deploy production
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/prod'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: vps-production
