@@ -301,7 +301,6 @@ export function PendingActionsPanel() {
         <section className="admin-panel pending-panel" aria-labelledby="pending-panel-title" aria-busy={loading}>
             <div className="admin-panel-heading" data-tour="attention">
                 <div>
-                    <span className="admin-eyebrow">YOUR WORKSPACE, IN ORDER</span>
                     <h2 id="pending-panel-title">
                         Needs your attention{' '}
                         {!loading && !error && summary && (
@@ -332,8 +331,7 @@ export function PendingActionsPanel() {
             ) : !summary ? (
                 <div className="pending-state">
                     <i className="pi pi-building" aria-hidden="true" />
-                    <h3>Give your business a home</h3>
-                    <p>Complete setup to start managing your team and branches.</p>
+                    <h3>Set up your business</h3>
                     <Link href="/admin/actions" className="admin-text-link">
                         Continue setup →
                     </Link>
@@ -348,7 +346,6 @@ export function PendingActionsPanel() {
                 <div className="pending-state is-clear">
                     <i className="pi pi-check-circle" aria-hidden="true" />
                     <h3>You’re all caught up</h3>
-                    <p>No administrative actions need your attention in this scope.</p>
                 </div>
             )}
         </section>

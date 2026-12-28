@@ -30,6 +30,7 @@ import (
 )
 
 const MaxMediaBytes = 10 * 1024 * 1024
+const MaxGalleryImages = 20
 
 type MediaInput struct {
 	DocumentID int64  `json:"document_id,string"`
@@ -263,12 +264,8 @@ func SaveGallery(ctx context.Context, userID, businessID, ownerID int64, variant
 		if !actor.Can("catalogue.media.manage", 0) {
 			return stock.Result{}, auth.Deny("Media permission is required.")
 		}
-		limit := 10
-		if variant {
-			limit = 5
-		}
-		if len(form.Images) > limit {
-			return stock.Result{}, stock.Invalid("Too many images for this gallery.")
+		if len(form.Images) > MaxGalleryImages {
+			return stock.Result{}, stock.Invalid("Choose up to 20 images per gallery.")
 		}
 		table, ownerColumn := "product_media", "product_id"
 		if variant {
@@ -349,7 +346,7 @@ func ThumbnailURL(ctx context.Context, businessID, productID, variantID int64) s
 		table, column string
 		id            int64
 	}{{"variant_media", "variant_id", variantID}, {"product_media", "product_id", productID}} {
-		item, err := db.Table(query.table+" as m").Join("media_assets as a", "a.id", "=", "m.asset_id").WhereEq("m.business_id", businessID).WhereEq("a.business_id", businessID).WhereEq("m."+query.column, query.id).WhereEq("a.status", "ready").WhereNull("a.deleted_at").OrderByDesc("m.primary").OrderBy("m.position").OrderBy("m.id").Select("m.asset_id").First[struct{ AssetID int64 }](ctx)
+		item, err := db.Table(query.table+" as m").Join("media_assets as a", "a.id", "=", "m.asset_id").WhereEq("m.business_id", businessID).WhereEq("a.business_id", businessID).WhereEq("m."+query.column, query.id).WhereEq("a.status", "ready").WhereNull("a.deleted_at").OrderBy("m.position").OrderBy("m.id").Select("m.asset_id").First[struct{ AssetID int64 }](ctx)
 		if err == nil {
 			return "/businesses/" + stock.Ref(businessID) + "/inventory/assets/media/" + stock.Ref(item.AssetID) + "?size=96"
 		}
