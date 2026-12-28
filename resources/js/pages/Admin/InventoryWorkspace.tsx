@@ -9,6 +9,7 @@ import { can, canAny, type Business, type Workspace } from '../../types/workspac
 import Editor, { type EditorState } from '../../features/inventory/Editor';
 import Document from '../../features/inventory/Document';
 import Media from '../../features/inventory/Media';
+import ProductImage from '../../features/inventory/ProductImage';
 import Scanner from '../../features/inventory/Scanner';
 import { Empty, Status, Table } from '../../features/inventory/Fields';
 import { label, request, rows, value, type Detail, type InventoryData, type Row } from '../../features/inventory/api';
@@ -229,7 +230,6 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                     <section className="inv-panel">
                                         <div className="inv-section-heading">
                                             <div>
-                                                <p className="inv-eyebrow">Operations</p>
                                                 <h2>Recent inventory documents</h2>
                                             </div>
                                             <Link href="/admin/inventory/adjustments" className="inv-link">
@@ -359,7 +359,6 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                         <section className="inv-panel">
                                             <div className="inv-section-heading">
                                                 <div>
-                                                    <p className="inv-eyebrow">Preview → confirm → results</p>
                                                     <h2>Catalogue import</h2>
                                                 </div>
                                                 <a href={`${base}/exports/template`} className="inv-link">
@@ -499,7 +498,6 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                     <section className="inv-panel">
                                         <div className="inv-section-heading">
                                             <div>
-                                                <p className="inv-eyebrow">Catalogue</p>
                                                 <h2>Products & variants</h2>
                                             </div>
                                             <span className="inv-muted">
@@ -519,20 +517,10 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                                         <tr key={value(variant, 'id')}>
                                                             <td>
                                                                 <div className="inv-product-cell">
-                                                                    {variant.image_url ? (
-                                                                        <img
-                                                                            src={value(variant, 'image_url')}
-                                                                            alt={value(product, 'name')}
-                                                                            loading="lazy"
-                                                                        />
-                                                                    ) : (
-                                                                        <span className="inv-product-placeholder">
-                                                                            <i
-                                                                                className="pi pi-box"
-                                                                                aria-hidden="true"
-                                                                            />
-                                                                        </span>
-                                                                    )}
+                                                                    <ProductImage
+                                                                        src={value(variant, 'image_url')}
+                                                                        name={value(product, 'name')}
+                                                                    />
                                                                     <div>
                                                                         <strong>{value(product, 'name')}</strong>
                                                                         <small className="inv-block">
@@ -753,7 +741,6 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                     <section className="inv-panel">
                                         <div className="inv-section-heading">
                                             <div>
-                                                <p className="inv-eyebrow">Stock control</p>
                                                 <h2>
                                                     {tab === 'movements'
                                                         ? 'Immutable movement history'
@@ -992,7 +979,6 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                     <section className="inv-panel">
                                         <div className="inv-section-heading">
                                             <div>
-                                                <p className="inv-eyebrow">Workflow</p>
                                                 <h2>
                                                     {screen === 'stocktaking'
                                                         ? 'Stocktakes & cycle counts'
@@ -1065,7 +1051,6 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                     <section className="inv-panel">
                                         <div className="inv-section-heading">
                                             <div>
-                                                <p className="inv-eyebrow">Traceability</p>
                                                 <h2>Lots & expiry</h2>
                                             </div>
                                         </div>
@@ -1181,7 +1166,6 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                         <section className="inv-panel">
                             <div className="inv-section-heading">
                                 <div>
-                                    <p className="inv-eyebrow">Printing</p>
                                     <h2>Label jobs</h2>
                                 </div>
                                 {can(workspace, 'labels.templates.manage') && (
@@ -1275,7 +1259,6 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                         <section className="inv-panel">
                             <div className="inv-section-heading">
                                 <div>
-                                    <p className="inv-eyebrow">Capture & print</p>
                                     <h2>Scanners & label settings</h2>
                                 </div>
                                 <div className="inv-inline">
@@ -1374,7 +1357,6 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                         <section className="inv-panel">
                             <div className="inv-section-heading">
                                 <div>
-                                    <p className="inv-eyebrow">Needs attention</p>
                                     <h2>Inventory processing issues</h2>
                                 </div>
                             </div>
