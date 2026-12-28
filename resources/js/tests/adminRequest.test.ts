@@ -21,5 +21,5 @@ it('reads the current CSRF cookie on each request, including after session rotat
 
 it('rejects an expired session instead of treating a login redirect as a successful save', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, redirected: true }));
-    await expect(adminJSON('/businesses/1/action-summary')).rejects.toThrow('Request failed');
+    await expect(adminJSON('/businesses/1/action-summary')).rejects.toThrow(/session has expired/i);
 });
