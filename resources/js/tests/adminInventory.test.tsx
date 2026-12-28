@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import type { AnchorHTMLAttributes } from 'react';
 import Inventory from '../pages/Admin/InventoryWorkspace';
+import Editor from '../features/inventory/Editor';
 import { screens } from '../pages/Admin/navigation';
 import type { Workspace } from '../types/workspace';
 
@@ -125,6 +126,10 @@ describe('live inventory workspace', () => {
         expect(screen.getByText('ACTUAL-101')).toBeDefined();
         fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
         const dialog = within(await screen.findByRole('dialog'));
+        const sku = dialog.getByRole('textbox', { name: 'First variant SKU' }) as HTMLInputElement;
+        expect(sku.readOnly).toBe(true);
+        expect(sku.required).toBe(false);
+        expect(sku.placeholder).toBe('Generated on save');
         fireEvent.change(dialog.getByRole('textbox', { name: /Product name/ }), {
             target: { value: 'New live product' },
         });
@@ -189,4 +194,94 @@ describe('live inventory workspace', () => {
             expect.any(Object),
         );
     });
+});
+
+it.each([
+    ['category', 'Category code'],
+    ['brand', 'Brand code'],
+    ['supplier', 'Supplier code'],
+    ['conversion', 'Pack code'],
+    ['variant', 'SKU'],
+])('makes the %s identifier read-only and optional', (mode, label) => {
+    const { rerender } = render(
+        <Editor
+            editor={{ mode, title: 'Create record' }}
+            base="/inventory"
+            workspace={workspace}
+            data={{}}
+            branch="30"
+            close={() => {}}
+            saved={() => {}}
+        />,
+    );
+    const input = screen.getByRole('textbox', { name: label }) as HTMLInputElement;
+    expect(input.readOnly).toBe(true);
+    expect(input.required).toBe(false);
+    expect(input.placeholder).toBe('Generated on save');
+    rerender(
+        <Editor
+            key="existing"
+            editor={{ mode, title: 'Edit record', record: { code: 'LEGACY-CODE', sku: 'LEGACY-SKU' } }}
+            base="/inventory"
+            workspace={workspace}
+            data={{}}
+            branch="30"
+            close={() => {}}
+            saved={() => {}}
+        />,
+    );
+    const existing = screen.getByRole('textbox', { name: label }) as HTMLInputElement;
+    expect(existing.value).toBe(mode === 'variant' ? 'LEGACY-SKU' : 'LEGACY-CODE');
+    expect(existing.readOnly).toBe(true);
+});
+
+it('keeps manufacturer and supplier identifiers editable', () => {
+    const { rerender } = render(
+        <Editor
+            editor={{ mode: 'barcode', title: 'Assign barcode' }}
+            base="/inventory"
+            workspace={workspace}
+            data={{}}
+            branch="30"
+            close={() => {}}
+            saved={() => {}}
+        />,
+    );
+    expect((screen.getByRole('textbox', { name: /Barcode value/ }) as HTMLInputElement).readOnly).toBe(false);
+    rerender(
+        <Editor
+            key="mapping"
+            editor={{ mode: 'mapping', title: 'Supplier mapping' }}
+            base="/inventory"
+            workspace={workspace}
+            data={{}}
+            branch="30"
+            close={() => {}}
+            saved={() => {}}
+        />,
+    );
+    expect((screen.getByRole('textbox', { name: 'Supplier SKU' }) as HTMLInputElement).readOnly).toBe(false);
+});
+
+it('keeps the existing pack code when selecting a pack to revise', () => {
+    render(
+        <Editor
+            editor={{ mode: 'conversion', title: 'Pack conversion', initial: { variant_id: '101' } }}
+            base="/inventory"
+            workspace={workspace}
+            data={{ conversion_options: [{ id: '102', variant_id: '101', code: 'OLD-PACK', factor: '12' }] }}
+            branch="30"
+            close={() => {}}
+            saved={() => {}}
+        />,
+    );
+    const select = screen.getByRole('combobox', { name: 'Existing pack to revise (optional)' });
+    fireEvent.change(select, { target: { value: '102' } });
+    const code = screen.getByRole('textbox', { name: 'Pack code' }) as HTMLInputElement;
+    expect(code.value).toBe('OLD-PACK');
+    expect(code.readOnly).toBe(true);
+    expect((screen.getByRole('textbox', { name: /Base units in this pack/ }) as HTMLInputElement).value).toBe('12');
+    fireEvent.change(select, { target: { value: '' } });
+    expect(code.value).toBe('');
+    expect(code.placeholder).toBe('Generated on save');
 });

@@ -23,6 +23,9 @@ func save(r *web.Request, id int64) *web.Response {
 	switch r.PathValue("resource") {
 	case "products":
 		return inventoryhttp.Form[catalogue.ProductInput](r, func(f catalogue.ProductInput) (stock.Result, error) {
+			for i := range f.Variants {
+				f.Variants[i].SKU = ""
+			}
 			return catalogue.SaveProduct(r, user, business, id, f)
 		})
 	case "variants":
@@ -35,6 +38,7 @@ func save(r *web.Request, id int64) *web.Response {
 			ProductID int64 `json:"product_id,string"`
 			Revision  int64 `json:"revision"`
 		}) (stock.Result, error) {
+			f.SKU = ""
 			return catalogue.SaveVariant(r, user, business, f.ProductID, id, f.Revision, f.VariantInput)
 		})
 	case "categories", "brands":

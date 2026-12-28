@@ -1,3 +1,4 @@
+import { randomUUID } from './uuid';
 import { useRef, useState, type FormEvent } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { can, type Workspace } from '../../types/workspace';
@@ -193,7 +194,7 @@ export default function Document({
                 };
             const serialized = JSON.stringify({ target, payload });
             if (!retry.current || retry.current.serialized !== serialized)
-                retry.current = { serialized, key: crypto.randomUUID() };
+                retry.current = { serialized, key: randomUUID() };
             await request(target, payload, 'POST', retry.current.key);
             retry.current = null;
             setMessage(`${action.title} completed.`);
@@ -723,7 +724,7 @@ function CountEntry({
         try {
             if (!pending.current)
                 pending.current = {
-                    client_event_id: crypto.randomUUID(),
+                    client_event_id: randomUUID(),
                     count_generation: Number(detail.document.generation),
                     sequence: Number(session.last_sequence) + 1,
                     document_line_id: lineId,

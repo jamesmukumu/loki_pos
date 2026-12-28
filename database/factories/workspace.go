@@ -12,6 +12,8 @@ var Business = factory.New(func(fake *factory.Faker) models.Business {
 	return models.Business{Name: fake.Name(), Currency: "KES", Timezone: "Africa/Nairobi", Status: "active", EntitlementStatus: "provisional", AuthzRevision: 1}
 })
 
+var BusinessCode = factory.New(func(fake *factory.Faker) models.BusinessCode { return models.BusinessCode{} })
+
 var UserGuideProgress = factory.New(func(fake *factory.Faker) models.UserGuideProgress {
 	return models.UserGuideProgress{GuideKey: "workspace-welcome", Version: 1, StepKey: "welcome", Status: "in_progress"}
 })
