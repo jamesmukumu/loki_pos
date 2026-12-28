@@ -74,4 +74,5 @@ var All = []db.Migration{
 	{Name: "2026_12_27_130044_media_document_scope", Run: mediaDocumentScope},
 	{Name: "2026_12_27_130045_count_acknowledgements", Run: countAcknowledgements},
 	{Name: "2026_12_27_130046_import_kind", Run: catalogueImportKind},
+	{Name: "2026_12_28_100000_business_codes", Run: createBusinessCodeTable},
 }

@@ -1,3 +1,4 @@
+import { randomUUID } from '../../features/inventory/uuid';
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { Dialog } from 'primereact/dialog';
@@ -429,7 +430,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                                                     `${base}/assets/import-confirmations/${job.id}`,
                                                                     { revision: Number(job.revision) },
                                                                     'POST',
-                                                                    crypto.randomUUID(),
+                                                                    randomUUID(),
                                                                 )
                                                                     .then(() => {
                                                                         setNotice(
@@ -1239,7 +1240,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                                                         reprint_of_id: value(job, 'id'),
                                                                     },
                                                                     'POST',
-                                                                    crypto.randomUUID(),
+                                                                    randomUUID(),
                                                                 )
                                                                     .then(reload)
                                                                     .catch((error: unknown) =>

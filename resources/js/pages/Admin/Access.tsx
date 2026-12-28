@@ -197,11 +197,10 @@ function AccessWorkspace(props: Props) {
                 case 'role':
                     return { name: data.name, revision: data.revision, permissions: data.permissions };
                 case 'branch':
-                    return { name: data.name, code: data.code, timezone: data.timezone, status: data.status };
+                    return { name: data.name, timezone: data.timezone, status: data.status };
                 case 'location':
                     return {
                         name: data.name,
-                        code: data.code,
                         branch_id: data.branch_id,
                         kind: data.kind,
                         status: data.status,
@@ -760,12 +759,7 @@ function AccessWorkspace(props: Props) {
                     )}
                     {editor && ['branch', 'location'].includes(editor.mode) && (
                         <Field label="Code">
-                            <input
-                                required
-                                maxLength={40}
-                                value={form.data.code}
-                                onChange={(event) => form.setData('code', event.target.value)}
-                            />
+                            <input readOnly placeholder="Generated on save" value={form.data.code} />
                         </Field>
                     )}
                     {editor?.mode === 'branch' && (
