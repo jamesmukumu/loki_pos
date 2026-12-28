@@ -1,3 +1,4 @@
+import { csrfRequest } from '../../components/csrfRequest';
 import { randomUUID } from '../../features/inventory/uuid';
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
@@ -95,13 +96,11 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
         if (!file) return;
         try {
             if (file.size > 5 * 1024 * 1024) throw new Error('CSV files must be under 5 MB.');
-            const response = await fetch(`${base}/catalogue/${manifest ? 'media-manifests' : 'imports'}`, {
+            const response = await csrfRequest(`${base}/catalogue/${manifest ? 'media-manifests' : 'imports'}`, {
                 method: 'POST',
-                credentials: 'same-origin',
                 headers: {
                     Accept: 'application/json',
                     'Content-Type': 'text/csv',
-                    'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
                 },
                 body: file,
             });

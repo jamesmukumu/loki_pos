@@ -1,3 +1,4 @@
+import { csrfRequest } from '../../components/csrfRequest';
 import { useState } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { request, rows, value, type InventoryData, type Row } from './api';
@@ -56,14 +57,11 @@ export default function Media({
                     checksum,
                     document_id: documentId,
                 });
-                const response = await fetch(`${base}/assets/media/${String(asset.document_id)}`, {
+                const response = await csrfRequest(`${base}/assets/media/${String(asset.document_id)}`, {
                     method: 'PUT',
-                    credentials: 'same-origin',
                     headers: {
                         Accept: 'application/json',
                         'Content-Type': 'application/octet-stream',
-                        'X-CSRF-TOKEN':
-                            document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
                     },
                     body: bytes,
                 });
