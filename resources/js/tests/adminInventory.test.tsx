@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-li
 import type { AnchorHTMLAttributes } from 'react';
 import Inventory from '../pages/Admin/InventoryWorkspace';
 import Editor from '../features/inventory/Editor';
+import Media from '../features/inventory/Media';
 import { screens } from '../pages/Admin/navigation';
 import type { Workspace } from '../types/workspace';
 
@@ -61,6 +62,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/';
 });
 
 describe('live inventory workspace', () => {
@@ -284,4 +286,54 @@ it('keeps the existing pack code when selecting a pack to revise', () => {
     fireEvent.change(select, { target: { value: '' } });
     expect(code.value).toBe('');
     expect(code.placeholder).toBe('Generated on save');
+});
+
+it.each([
+    ['Choose CSV for preview', 'imports'],
+    ['Preview image manifest', 'media-manifests'],
+])('uses the current CSRF cookie for %s', async (label, resource) => {
+    render(<Inventory screen="products" businesses={[]} workspace={workspace} data={{}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+    document.cookie = 'XSRF-TOKEN=after-login%2Btoken; path=/';
+    const file = new File(['name,sku,base_unit\nProduct,SKU-1,each'], 'catalogue.csv', { type: 'text/csv' });
+    fireEvent.change(screen.getByLabelText(label), { target: { files: [file] } });
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const call = vi
+        .mocked(fetch)
+        .mock.calls.find(([url]) => typeof url === 'string' && url.endsWith(`/catalogue/${resource}`));
+    expect(call).toBeDefined();
+    const headers = new Headers(call?.[1]?.headers);
+    expect(headers.get('X-XSRF-TOKEN')).toBe('after-login+token');
+    expect(headers.has('X-CSRF-TOKEN')).toBe(false);
+    expect(headers.get('Content-Type')).toBe('text/csv');
+    expect(call?.[1]?.body).toBe(file);
+});
+
+it('reads the updated CSRF cookie between media initialization and binary upload', async () => {
+    const bytes = new Uint8Array([1, 2, 3]).buffer;
+    vi.stubGlobal('crypto', { subtle: { digest: vi.fn().mockResolvedValue(new ArrayBuffer(32)) } });
+    const send = vi
+        .fn()
+        .mockImplementationOnce(async () => {
+            document.cookie = 'XSRF-TOKEN=rotated-during-upload; path=/';
+            return { ok: true, redirected: false, json: async () => ({ document_id: '500' }) };
+        })
+        .mockResolvedValue({ ok: true, redirected: false });
+    vi.stubGlobal('fetch', send);
+    document.cookie = 'XSRF-TOKEN=before-upload; path=/';
+    render(
+        <Media owner={{ id: '100', name: 'Product' }} base="/inventory" data={{}} close={() => {}} reload={() => {}} />,
+    );
+    const file = new File(['image'], 'photo.png', { type: 'image/png' });
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => bytes });
+    fireEvent.change(screen.getByLabelText('Upload images'), { target: { files: [file] } });
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(new Headers(send.mock.calls[0][1].headers).get('X-XSRF-TOKEN')).toBe('before-upload');
+    const upload = send.mock.calls[1];
+    expect(upload[0]).toBe('/inventory/assets/media/500');
+    const headers = new Headers(upload[1].headers);
+    expect(headers.get('X-XSRF-TOKEN')).toBe('rotated-during-upload');
+    expect(headers.has('X-CSRF-TOKEN')).toBe(false);
+    expect(headers.get('Content-Type')).toBe('application/octet-stream');
+    expect(upload[1].body).toBe(bytes);
 });
