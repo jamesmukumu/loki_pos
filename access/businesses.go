@@ -2,7 +2,6 @@ package access
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"go.laravel.com/auth"
@@ -64,11 +63,19 @@ func Activate(ctx context.Context, userID int64, form Activation) (models.Busine
 		if err != nil {
 			return err
 		}
-		initial := models.Branch{ID: newID(ctx), BusinessID: business.ID, Code: "MAIN", Name: form.BranchName, Timezone: form.Timezone, Status: "active"}
+		initial := models.Branch{ID: newID(ctx), BusinessID: business.ID, Name: form.BranchName, Timezone: form.Timezone, Status: "active"}
+		initial.Code, err = models.NewBusinessCode(ctx, business, "branches")
+		if err != nil {
+			return err
+		}
 		if err := model.Create(ctx, &initial); err != nil {
 			return err
 		}
-		location := models.Location{ID: newID(ctx), BusinessID: business.ID, BranchID: initial.ID, Code: "MAIN", Name: "Main stockroom", Kind: "store", Status: "active"}
+		location := models.Location{ID: newID(ctx), BusinessID: business.ID, BranchID: initial.ID, Name: "Main stockroom", Kind: "store", Status: "active"}
+		location.Code, err = models.NewBusinessCode(ctx, business, "locations")
+		if err != nil {
+			return err
+		}
 		if err := model.Create(ctx, &location); err != nil {
 			return err
 		}
@@ -102,7 +109,7 @@ type BranchInput struct {
 }
 
 func (f *BranchInput) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(255)), rule.Field(&f.Code, rule.Required, rule.Max(40)), rule.Field(&f.Timezone, rule.Required, rule.Max(80)), rule.Field(&f.Status, rule.Required, rule.In("active", "archived")))
+	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(255)), rule.Field(&f.Timezone, rule.Required, rule.Max(80)), rule.Field(&f.Status, rule.Required, rule.In("active", "archived")))
 }
 
 func SaveBranch(ctx context.Context, userID, businessID, id int64, form BranchInput) error {
@@ -124,12 +131,12 @@ func SaveBranch(ctx context.Context, userID, businessID, id int64, form BranchIn
 				return err
 			}
 		}
-		duplicate, err := model.Query[models.Branch]().WhereEq("business_id", businessID).WhereEq("code", strings.ToUpper(form.Code)).Where("id", "!=", item.ID).Count(ctx)
-		if err != nil {
-			return err
-		}
-		if duplicate > 0 {
-			return Invalid("code", "This branch code is already in use.")
+		if id == 0 {
+			code, err := models.NewBusinessCode(ctx, actor.Business, "branches")
+			if err != nil {
+				return err
+			}
+			item.Code = code
 		}
 		if id != 0 && form.Status == "archived" {
 			count, err := model.Query[models.Branch]().WhereEq("business_id", businessID).WhereEq("status", "active").Count(ctx)
@@ -142,7 +149,6 @@ func SaveBranch(ctx context.Context, userID, businessID, id int64, form BranchIn
 		}
 		before := item
 		item.Name = form.Name
-		item.Code = strings.ToUpper(form.Code)
 		item.Timezone = form.Timezone
 		item.Status = form.Status
 		if id == 0 {
@@ -168,7 +174,7 @@ type LocationInput struct {
 }
 
 func (f *LocationInput) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(255)), rule.Field(&f.Code, rule.Required, rule.Max(40)), rule.Field(&f.BranchID, rule.Min(1)), rule.Field(&f.Kind, rule.Required, rule.In("store", "warehouse", "bin")), rule.Field(&f.Status, rule.Required, rule.In("active", "archived")))
+	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(255)), rule.Field(&f.BranchID, rule.Min(1)), rule.Field(&f.Kind, rule.Required, rule.In("store", "warehouse", "bin")), rule.Field(&f.Status, rule.Required, rule.In("active", "archived")))
 }
 func SaveLocation(ctx context.Context, userID, businessID, id int64, form LocationInput) error {
 	if err := Validate(ctx, &form); err != nil {
@@ -192,16 +198,15 @@ func SaveLocation(ctx context.Context, userID, businessID, id int64, form Locati
 				return Invalid("branch_id", "A location cannot be moved to another branch.")
 			}
 		}
-		duplicate, err := model.Query[models.Location]().WhereEq("business_id", businessID).WhereEq("branch_id", form.BranchID).WhereEq("code", strings.ToUpper(form.Code)).Where("id", "!=", item.ID).Count(ctx)
-		if err != nil {
-			return err
-		}
-		if duplicate > 0 {
-			return Invalid("code", "This location code is already in use.")
+		if id == 0 {
+			code, err := models.NewBusinessCode(ctx, actor.Business, "locations")
+			if err != nil {
+				return err
+			}
+			item.Code = code
 		}
 		before := item
 		item.Name = form.Name
-		item.Code = strings.ToUpper(form.Code)
 		item.Kind = form.Kind
 		item.Status = form.Status
 		if id == 0 {

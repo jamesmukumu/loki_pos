@@ -8,6 +8,7 @@ export type FieldSpec = {
     help?: string;
     required?: boolean;
     readOnly?: boolean;
+    placeholder?: string;
 };
 export function Field({
     spec,
@@ -57,6 +58,7 @@ export function Field({
                     value={data[spec.key] ?? ''}
                     required={spec.required}
                     readOnly={spec.readOnly}
+                    placeholder={spec.placeholder}
                     maxLength={spec.type === 'date' ? undefined : 1000}
                     onChange={(event) => set(spec.key, event.target.value)}
                 />

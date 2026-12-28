@@ -175,7 +175,10 @@ func createVariant(ctx context.Context, actor models.WorkspaceAccess, product mo
 	}
 	item.SKU = strings.ToUpper(strings.TrimSpace(form.SKU))
 	if item.SKU == "" {
-		item.SKU = "LP-" + stock.Ref(item.ID)
+		item.SKU, err = models.NewBusinessCode(ctx, actor.Business, "variants")
+		if err != nil {
+			return item, err
+		}
 	}
 	if !skuPattern.MatchString(item.SKU) || !alphanumeric.MatchString(item.SKU) {
 		return item, stock.Invalid("SKU must contain 1–64 letters, digits, hyphens, underscores or dots.")
@@ -194,7 +197,10 @@ func createVariant(ctx context.Context, actor models.WorkspaceAccess, product mo
 		return item, err
 	}
 	barcode := models.Barcode{ID: stock.NewID(ctx), BusinessID: item.BusinessID, VariantID: item.ID, Format: "CODE128", ConversionID: conversion.ID, Version: 1, Status: "active"}
-	barcode.Value = "LPB-" + stock.Ref(barcode.ID)
+	barcode.Value, err = models.NewBusinessCode(ctx, actor.Business, "barcodes")
+	if err != nil {
+		return item, err
+	}
 	barcode.LookupKey = "code:" + barcode.Value
 	if err := model.Create(ctx, &barcode); err != nil {
 		return item, err
@@ -276,9 +282,10 @@ func SaveVariant(ctx context.Context, userID, businessID, productID, id, revisio
 }
 
 type ConversionInput struct {
-	Code   string `json:"code"`
-	Unit   string `json:"unit"`
-	Factor string `json:"factor"`
+	Code         string `json:"code"`
+	ConversionID int64  `json:"conversion_id,string"`
+	Unit         string `json:"unit"`
+	Factor       string `json:"factor"`
 }
 
 func AddConversion(ctx context.Context, userID, businessID, variantID int64, form ConversionInput) (stock.Result, error) {
@@ -295,6 +302,19 @@ func AddConversion(ctx context.Context, userID, businessID, variantID int64, for
 			return stock.Result{}, stock.Invalid("Conversion factor must be positive with at most six decimal places.")
 		}
 		code := strings.TrimSpace(form.Code)
+		if form.ConversionID != 0 {
+			previous, err := model.Query[models.UnitConversion]().WhereEq("business_id", businessID).WhereEq("variant_id", variantID).WhereEq("id", form.ConversionID).WhereEq("status", "active").First(ctx)
+			if err != nil {
+				return stock.Result{}, auth.DenyAsNotFound()
+			}
+			code = previous.Code
+		}
+		if code == "" {
+			code, err = models.NewBusinessCode(ctx, actor.Business, "unit_conversions")
+			if err != nil {
+				return stock.Result{}, err
+			}
+		}
 		if code == "" || len(code) > 24 {
 			return stock.Result{}, stock.Invalid("Enter a conversion code up to 24 characters.")
 		}

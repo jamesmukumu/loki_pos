@@ -119,7 +119,7 @@ func TestInventoryOpeningReceiptAndPartialTransferValuation(t *testing.T) {
 	if err := access.SaveBranch(ctx, owner.ID, business.ID, 0, access.BranchInput{Name: "Second", Code: "SECOND", Timezone: "Africa/Nairobi", Status: "active"}); err != nil {
 		t.Fatal(err)
 	}
-	branch, err := model.Query[models.Branch]().WhereEq("business_id", business.ID).WhereEq("code", "SECOND").First(ctx)
+	branch, err := model.Query[models.Branch]().WhereEq("business_id", business.ID).WhereEq("name", "Second").First(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

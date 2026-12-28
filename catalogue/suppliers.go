@@ -23,9 +23,8 @@ func SaveMaster(ctx context.Context, userID, businessID, id int64, kind string, 
 	}
 	return stock.Change(ctx, userID, businessID, "catalogue.manage", 0, "catalogue.master.save", "", form, func(ctx context.Context, actor models.WorkspaceAccess) (stock.Result, error) {
 		form.Name = strings.TrimSpace(form.Name)
-		form.Code = strings.ToUpper(strings.TrimSpace(form.Code))
-		if len(form.Name) == 0 || len(form.Name) > 120 || !skuPattern.MatchString(form.Code) || !alphanumeric.MatchString(form.Code) {
-			return stock.Result{}, stock.Invalid("Enter a name and an alphanumeric code up to 64 characters.")
+		if len(form.Name) == 0 || len(form.Name) > 120 {
+			return stock.Result{}, stock.Invalid("Enter a name up to 120 characters.")
 		}
 		if form.Status == "" {
 			form.Status = "active"
@@ -43,7 +42,13 @@ func SaveMaster(ctx context.Context, userID, businessID, id int64, kind string, 
 				}
 			}
 			item.Name = form.Name
-			item.Code = form.Code
+			if id == 0 {
+				code, err := models.NewBusinessCode(ctx, actor.Business, "categories")
+				if err != nil {
+					return stock.Result{}, err
+				}
+				item.Code = code
+			}
 			item.Status = form.Status
 			var saveErr error
 			if item.ID == 0 {
@@ -65,7 +70,13 @@ func SaveMaster(ctx context.Context, userID, businessID, id int64, kind string, 
 				}
 			}
 			item.Name = form.Name
-			item.Code = form.Code
+			if id == 0 {
+				code, err := models.NewBusinessCode(ctx, actor.Business, "brands")
+				if err != nil {
+					return stock.Result{}, err
+				}
+				item.Code = code
+			}
 			item.Status = form.Status
 			var saveErr error
 			if item.ID == 0 {
@@ -99,9 +110,8 @@ type SupplierInput struct {
 func SaveSupplier(ctx context.Context, userID, businessID, id int64, form SupplierInput) (stock.Result, error) {
 	return stock.Change(ctx, userID, businessID, "suppliers.manage", 0, "supplier.save", "", form, func(ctx context.Context, actor models.WorkspaceAccess) (stock.Result, error) {
 		form.Name = strings.TrimSpace(form.Name)
-		form.Code = strings.ToUpper(strings.TrimSpace(form.Code))
-		if len(form.Name) == 0 || len(form.Name) > 255 || !skuPattern.MatchString(form.Code) || !alphanumeric.MatchString(form.Code) || len(form.Phone) > 80 || len(form.Address) > 4000 || form.TermsDays < 0 || form.TermsDays > 3650 {
-			return stock.Result{}, stock.Invalid("Check the supplier name, code, contact details and terms.")
+		if len(form.Name) == 0 || len(form.Name) > 255 || len(form.Phone) > 80 || len(form.Address) > 4000 || form.TermsDays < 0 || form.TermsDays > 3650 {
+			return stock.Result{}, stock.Invalid("Check the supplier name, contact details and terms.")
 		}
 		if form.Email != "" {
 			if address, err := mail.ParseAddress(form.Email); err != nil || address.Address != form.Email || len(form.Email) > 255 {
@@ -127,7 +137,13 @@ func SaveSupplier(ctx context.Context, userID, businessID, id int64, form Suppli
 			item.Revision++
 		}
 		item.Name = form.Name
-		item.Code = form.Code
+		if id == 0 {
+			code, err := models.NewBusinessCode(ctx, actor.Business, "suppliers")
+			if err != nil {
+				return stock.Result{}, err
+			}
+			item.Code = code
+		}
 		item.Email = form.Email
 		item.Phone = form.Phone
 		item.Address = form.Address
