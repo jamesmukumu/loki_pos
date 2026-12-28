@@ -316,11 +316,6 @@ function AccessWorkspace(props: Props) {
             <section className="admin-panel">
                 <div className="admin-panel-heading">
                     <div>
-                        <span className="admin-eyebrow">
-                            {['business', 'branches', 'locations'].includes(section)
-                                ? 'BUSINESS FOUNDATION'
-                                : 'YOUR TEAM. THE RIGHT ACCESS.'}
-                        </span>
                         <h2>{titles[section]}</h2>
                     </div>
                     {action}

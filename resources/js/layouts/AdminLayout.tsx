@@ -379,7 +379,6 @@ export default function AdminLayout({
                     </header>
                     <main id="admin-content" className="admin-content" tabIndex={-1}>
                         <div className="admin-heading" data-tour="dashboard-heading">
-                            <span className="admin-eyebrow">LOKI / WORKSPACE</span>
                             <h1>{title}</h1>
                             <p>{subtitle}</p>
                         </div>

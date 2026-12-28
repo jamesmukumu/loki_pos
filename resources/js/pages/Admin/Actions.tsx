@@ -26,14 +26,10 @@ export default function Actions({
     }, []);
     const pageHref = (page: number) => `?page=${page}&category=${encodeURIComponent(category)}`;
     return (
-        <AdminLayout
-            title="Pending actions"
-            subtitle="A focused view of what needs your attention. Only actions available to your role appear here."
-        >
+        <AdminLayout title="Pending actions" subtitle="Actions available to your role">
             <section className="admin-panel pending-panel">
                 <div className="admin-panel-heading">
                     <div>
-                        <span className="admin-eyebrow">A LITTLE ORDER GOES A LONG WAY</span>
                         <h2>
                             Your action centre <span className="pending-heading-count">{summary.total}</span>
                         </h2>
