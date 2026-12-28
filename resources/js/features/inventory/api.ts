@@ -1,3 +1,4 @@
+import { csrfRequest } from '../../components/csrfRequest';
 export type Row = Record<string, string | number | boolean | null>;
 export type InventoryData = Record<string, unknown>;
 export type Detail = {
@@ -24,13 +25,11 @@ export class InventoryError extends Error {
     }
 }
 export async function request(path: string, body?: unknown, method = 'POST', key?: string) {
-    const response = await fetch(path, {
+    const response = await csrfRequest(path, {
         method,
-        credentials: 'same-origin',
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
             ...(key ? { 'Idempotency-Key': key } : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
