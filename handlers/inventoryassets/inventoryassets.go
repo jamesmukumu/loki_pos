@@ -54,6 +54,7 @@ func Store(r *web.Request) *web.Response {
 		})
 	case "conversions":
 		return inventoryhttp.Form[catalogue.ConversionInput](r, func(f catalogue.ConversionInput) (stock.Result, error) {
+			f.Code = ""
 			return catalogue.AddConversion(r, user, business, id, f)
 		})
 	case "product-gallery", "variant-gallery":

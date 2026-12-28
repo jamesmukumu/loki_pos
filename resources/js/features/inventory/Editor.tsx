@@ -1,3 +1,4 @@
+import { randomUUID } from './uuid';
 import { useRef, useState, type FormEvent } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { can, type Workspace } from '../../types/workspace';
@@ -92,7 +93,19 @@ export default function Editor({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const retry = useRef<{ path: string; body: string; key: string } | null>(null);
-    const set = (key: string, next: string) => setForm((current) => ({ ...current, [key]: next }));
+    const set = (key: string, next: string) =>
+        setForm((current) => {
+            if (editor.mode === 'conversion' && key === 'conversion_id') {
+                const pack = rows(data, 'conversion_options').find((row) => value(row, 'id') === next);
+                return {
+                    ...current,
+                    conversion_id: next,
+                    code: value(pack, 'code'),
+                    factor: value(pack, 'factor', '1'),
+                };
+            }
+            return { ...current, [key]: next };
+        });
     const options = (key: string, text = 'name'): Option[] =>
         rows(data, key).map((row) => ({ value: value(row, 'id'), label: value(row, text) }));
     const variants = rows(data, 'variant_options');
@@ -111,7 +124,9 @@ export default function Editor({
     const text = (key: string, title: string, required = false, type = 'text'): FieldSpec => ({
         key,
         label: title,
-        required,
+        required: (key === 'code' || key === 'sku') && editor.mode !== 'importrow' ? false : required,
+        readOnly: (key === 'code' || key === 'sku') && editor.mode !== 'importrow',
+        placeholder: (key === 'code' || key === 'sku') && editor.mode !== 'importrow' ? 'Generated on save' : undefined,
         type,
     });
     const states = [
@@ -120,7 +135,7 @@ export default function Editor({
     ];
     const variantFields: FieldSpec[] = [
         text('name', 'Variant name', true),
-        text('sku', 'SKU (leave blank to generate)'),
+        text('sku', 'SKU'),
         select(
             'base_unit',
             'Base unit',
@@ -148,7 +163,7 @@ export default function Editor({
             select('status', 'Status', states),
             ...(!existing
                 ? [
-                      text('sku', 'First variant SKU (optional)'),
+                      text('sku', 'First variant SKU'),
                       select(
                           'base_unit',
                           'Base unit',
@@ -219,7 +234,22 @@ export default function Editor({
             ]),
         ],
         conversion: [
-            text('code', 'Pack code (e.g. BOX12)', true),
+            ...(conversions.some((row) => value(row, 'variant_id') === form.variant_id && Number(row.factor) !== 1)
+                ? [
+                      select(
+                          'conversion_id',
+                          'Existing pack to revise (optional)',
+                          conversions
+                              .filter((row) => value(row, 'variant_id') === form.variant_id && Number(row.factor) !== 1)
+                              .map((row) => ({
+                                  value: value(row, 'id'),
+                                  label: `${value(row, 'code')} × ${value(row, 'factor')}`,
+                              })),
+                          false,
+                      ),
+                  ]
+                : []),
+            text('code', 'Pack code'),
             text('factor', 'Base units in this pack', true, 'decimal'),
         ],
         assortment: [
@@ -535,7 +565,7 @@ export default function Editor({
             }
             const serialized = JSON.stringify(payload);
             if (!retry.current || retry.current.path !== path || retry.current.body !== serialized)
-                retry.current = { path, body: serialized, key: crypto.randomUUID() };
+                retry.current = { path, body: serialized, key: randomUUID() };
             await request(`${base}${path}`, payload, method, retry.current.key);
             retry.current = null;
             saved();
