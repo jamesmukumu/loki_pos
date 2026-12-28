@@ -2,6 +2,9 @@ import { csrfRequest } from '../../components/csrfRequest';
 import { useState } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { request, rows, value, type InventoryData, type Row } from './api';
+import { mediaChecksum } from './mediaChecksum';
+
+const galleryLimit = 20;
 
 export default function Media({
     owner,
@@ -41,51 +44,69 @@ export default function Media({
     const [kind, setKind] = useState('delivery');
     const assets = rows(data, 'media').filter((asset) => value(asset, 'document_id', '0') === documentId);
     const upload = async (files: FileList | null) => {
-        if (!files) return;
+        if (!files?.length || busy) return;
+        const selected = Array.from(files);
         setBusy(true);
         setMessage('Uploading images…');
+        let uploaded = 0;
+        const failures: string[] = [];
         try {
-            for (const file of Array.from(files).slice(0, 10)) {
-                if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name} exceeds 10 MB.`);
-                const bytes = await file.arrayBuffer();
-                const digest = await crypto.subtle.digest('SHA-256', bytes);
-                const checksum = Array.from(new Uint8Array(digest))
-                    .map((byte) => byte.toString(16).padStart(2, '0'))
-                    .join('');
-                const asset = await request(`${base}/assets/media/0`, {
-                    size: file.size,
-                    checksum,
-                    document_id: documentId,
-                });
-                const response = await csrfRequest(`${base}/assets/media/${String(asset.document_id)}`, {
-                    method: 'PUT',
-                    headers: {
-                        Accept: 'application/json',
-                        'Content-Type': 'application/octet-stream',
-                    },
-                    body: bytes,
-                });
-                if (!response.ok) {
-                    const result = (await response.json().catch(() => ({}))) as { message?: string };
-                    throw new Error(result.message ?? `Upload rejected: ${file.name}`);
+            for (const [index, file] of selected.entries()) {
+                setMessage(`Uploading ${index + 1} of ${selected.length}: ${file.name}`);
+                try {
+                    if (file.size > 10 * 1024 * 1024) throw new Error('File exceeds 10 MB.');
+                    const bytes = await file.arrayBuffer();
+                    const checksum = await mediaChecksum(bytes);
+                    const asset = await request(`${base}/assets/media/0`, {
+                        size: file.size,
+                        checksum,
+                        document_id: documentId,
+                    });
+                    const response = await csrfRequest(`${base}/assets/media/${String(asset.document_id)}`, {
+                        method: 'PUT',
+                        headers: {
+                            Accept: 'application/json',
+                            'Content-Type': 'application/octet-stream',
+                        },
+                        body: bytes,
+                    });
+                    if (!response.ok) {
+                        const result = (await response.json().catch(() => ({}))) as { message?: string };
+                        throw new Error(result.message ?? `Upload rejected: ${file.name}`);
+                    }
+                    uploaded++;
+                } catch (error) {
+                    failures.push(`${file.name}: ${error instanceof Error ? error.message : 'Upload failed.'}`);
                 }
             }
-            setMessage('Uploaded. Images appear after validation and security scanning. Refresh to check progress.');
-            reload();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Upload failed.');
+            setMessage(
+                [
+                    `${uploaded} of ${selected.length} images uploaded.`,
+                    uploaded ? 'Images appear after validation and scanning. Refresh to check progress.' : '',
+                    ...failures,
+                ]
+                    .filter(Boolean)
+                    .join(' '),
+            );
+            if (uploaded) reload();
         } finally {
             setBusy(false);
         }
     };
     const save = async (assetId?: string) => {
+        if (!evidence && images.length > galleryLimit) {
+            setMessage(`Choose up to ${galleryLimit} images per gallery.`);
+            return;
+        }
         setBusy(true);
         try {
             if (evidence) await request(`${base}/assets/evidence/${documentId}`, { asset_id: assetId, kind });
             else
                 await request(`${base}/assets/${variant ? 'variant-gallery' : 'product-gallery'}/${owner.id}`, {
                     images,
-                    primary_id: primary || images[0]?.asset_id || '0',
+                    primary_id: images.some((image) => image.asset_id === primary)
+                        ? primary
+                        : images[0]?.asset_id || '0',
                 });
             setMessage(evidence ? 'Evidence retained with the document.' : 'Gallery saved.');
             reload();
@@ -111,7 +132,7 @@ export default function Media({
                     Static JPEG, PNG or WebP, up to 10 MB / 25 megapixels each. Images remain private.{' '}
                     {evidence
                         ? 'Document evidence is retained separately from catalogue images.'
-                        : `${variant ? '5' : '10'} images per gallery. Select an image, add its description and choose the primary image.`}
+                        : `Up to ${galleryLimit} images per gallery. Select images, add descriptions and choose the primary image.`}
                 </p>
                 <label className="inv-upload">
                     <i className="pi pi-cloud-upload" aria-hidden="true" />
@@ -121,7 +142,10 @@ export default function Media({
                         accept="image/jpeg,image/png,image/webp"
                         multiple
                         disabled={busy}
-                        onChange={(event) => void upload(event.target.files)}
+                        onChange={(event) => {
+                            void upload(event.target.files);
+                            event.target.value = '';
+                        }}
                     />
                 </label>
                 {message && (
@@ -141,6 +165,11 @@ export default function Media({
                             ))}
                         </select>
                     </label>
+                )}
+                {!evidence && !bulk && (
+                    <p className="inv-muted">
+                        {images.length} / {galleryLimit} images selected
+                    </p>
                 )}
                 <div className="inv-media-grid">
                     {assets.map((asset) => (
@@ -175,12 +204,22 @@ export default function Media({
                                     <label className="inv-check">
                                         <input
                                             type="checkbox"
-                                            checked={images.some((image) => image.asset_id === asset.id)}
+                                            aria-label={`Include asset ${value(asset, 'id')} in gallery`}
+                                            disabled={
+                                                busy ||
+                                                (images.length >= galleryLimit &&
+                                                    !images.some((image) => image.asset_id === value(asset, 'id')))
+                                            }
+                                            checked={images.some((image) => image.asset_id === value(asset, 'id'))}
                                             onChange={(event) =>
                                                 setImages((current) =>
                                                     event.target.checked
-                                                        ? [...current, { asset_id: value(asset, 'id'), alt: '' }]
-                                                        : current.filter((image) => image.asset_id !== asset.id),
+                                                        ? current.length < galleryLimit
+                                                            ? [...current, { asset_id: value(asset, 'id'), alt: '' }]
+                                                            : current
+                                                        : current.filter(
+                                                              (image) => image.asset_id !== value(asset, 'id'),
+                                                          ),
                                                 )
                                             }
                                         />
@@ -212,7 +251,11 @@ export default function Media({
                                 <input
                                     type="radio"
                                     name="primary-image"
-                                    checked={(primary || images[0]?.asset_id) === image.asset_id}
+                                    checked={
+                                        (images.some((item) => item.asset_id === primary)
+                                            ? primary
+                                            : images[0]?.asset_id) === image.asset_id
+                                    }
                                     onChange={() => setPrimary(image.asset_id)}
                                 />
                                 Primary
