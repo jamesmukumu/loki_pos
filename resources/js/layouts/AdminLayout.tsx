@@ -2,11 +2,19 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Tooltip } from 'primereact/tooltip';
 import { ThemeToggle } from '../components/ThemeProvider';
+import { canAny, type Workspace } from '../types/workspace';
 import { screens } from '../pages/Admin/navigation';
 import '../styles/admin.css';
 import WorkspaceNavigation, { BusinessSelector } from '../components/WorkspaceNavigation';
 import { AdminExperienceProvider, PendingActionsNavigation, DashboardTourButton } from '../components/AdminExperience';
 
+const commercialPermissions: Record<string, string[]> = {
+    sales: ['sales.fulfill', 'sales.return'],
+    customers: ['credit.view'],
+    'supplier-finance': ['supplier_finance.view'],
+    replenishment: ['purchasing.view'],
+    reports: ['reports.inventory.view', 'reports.sales.view', 'reports.credit.view', 'supplier_finance.view'],
+};
 const inventoryGroups = [
     { key: 'catalogue', title: 'Catalogue', icon: 'box', screens: ['products', 'tracking'] },
     {
@@ -15,7 +23,13 @@ const inventoryGroups = [
         icon: 'warehouse',
         screens: ['stock', 'transfers', 'stocktaking', 'adjustments'],
     },
-    { key: 'procurement', title: 'Procurement', icon: 'shopping-bag', screens: ['purchasing'] },
+    {
+        key: 'procurement',
+        title: 'Procurement',
+        icon: 'shopping-bag',
+        screens: ['purchasing', 'supplier-finance', 'replenishment'],
+    },
+    { key: 'commercial', title: 'Sales & Customers', icon: 'shopping-cart', screens: ['sales', 'customers'] },
     { key: 'insights', title: 'Insights', icon: 'chart-bar', screens: ['reports'] },
 ];
 
@@ -29,6 +43,9 @@ export default function AdminLayout({
     children: ReactNode;
 }) {
     const { props, url } = usePage();
+    const workspace = props.workspace as Workspace | undefined;
+    const visibleScreen = (key: string) =>
+        !commercialPermissions[key] || commercialPermissions[key].some((permission) => canAny(workspace, permission));
     const auth = props.auth as { user?: { name: string; email: string } };
     const name = auth?.user?.name ?? 'Loki team';
     const [open, setOpen] = useState(false);
@@ -256,59 +273,66 @@ export default function AdminLayout({
                                     <span>Overview</span>
                                 </Link>
                             </li>
-                            {inventoryGroups.map((group) => {
-                                const expanded = expandedGroups.includes(group.key);
-                                const active = screens.some(
-                                    (screen) => group.screens.includes(screen.key) && screen.path === url.split('?')[0],
-                                );
-                                return (
-                                    <li key={group.key}>
-                                        <button
-                                            type="button"
-                                            className={`admin-nav-link admin-group-toggle${active ? ' has-active-child' : ''}`}
-                                            data-tour={group.key}
-                                            aria-expanded={expanded}
-                                            aria-controls={`inventory-group-${group.key}`}
-                                            onClick={() =>
-                                                setExpandedGroups((groups) =>
-                                                    expanded
-                                                        ? groups.filter((key) => key !== group.key)
-                                                        : [...groups, group.key],
-                                                )
-                                            }
-                                        >
-                                            <i className={`pi pi-${group.icon}`} aria-hidden="true" />
-                                            <span>{group.title}</span>
-                                            <i
-                                                className={`pi pi-angle-${expanded ? 'down' : 'right'} sidebar-arrow`}
-                                                aria-hidden="true"
-                                            />
-                                        </button>
-                                        <ul
-                                            id={`inventory-group-${group.key}`}
-                                            className="admin-group-children"
-                                            hidden={!expanded}
-                                        >
-                                            {screens
-                                                .filter((screen) => group.screens.includes(screen.key))
-                                                .map((screen) => {
-                                                    const current = screen.path === url.split('?')[0];
-                                                    return (
-                                                        <li key={screen.key}>
-                                                            <Link
-                                                                href={screen.path}
-                                                                className={`admin-nav-link admin-grandchild-link${current ? ' is-active' : ''}`}
-                                                                aria-current={current ? 'page' : undefined}
-                                                            >
-                                                                {screen.title}
-                                                            </Link>
-                                                        </li>
-                                                    );
-                                                })}
-                                        </ul>
-                                    </li>
-                                );
-                            })}
+                            {inventoryGroups
+                                .filter((group) => group.screens.some(visibleScreen))
+                                .map((group) => {
+                                    const expanded = expandedGroups.includes(group.key);
+                                    const active = screens.some(
+                                        (screen) =>
+                                            group.screens.includes(screen.key) && screen.path === url.split('?')[0],
+                                    );
+                                    return (
+                                        <li key={group.key}>
+                                            <button
+                                                type="button"
+                                                className={`admin-nav-link admin-group-toggle${active ? ' has-active-child' : ''}`}
+                                                data-tour={group.key}
+                                                aria-expanded={expanded}
+                                                aria-controls={`inventory-group-${group.key}`}
+                                                onClick={() =>
+                                                    setExpandedGroups((groups) =>
+                                                        expanded
+                                                            ? groups.filter((key) => key !== group.key)
+                                                            : [...groups, group.key],
+                                                    )
+                                                }
+                                            >
+                                                <i className={`pi pi-${group.icon}`} aria-hidden="true" />
+                                                <span>{group.title}</span>
+                                                <i
+                                                    className={`pi pi-angle-${expanded ? 'down' : 'right'} sidebar-arrow`}
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                            <ul
+                                                id={`inventory-group-${group.key}`}
+                                                className="admin-group-children"
+                                                hidden={!expanded}
+                                            >
+                                                {screens
+                                                    .filter(
+                                                        (screen) =>
+                                                            group.screens.includes(screen.key) &&
+                                                            visibleScreen(screen.key),
+                                                    )
+                                                    .map((screen) => {
+                                                        const current = screen.path === url.split('?')[0];
+                                                        return (
+                                                            <li key={screen.key}>
+                                                                <Link
+                                                                    href={screen.path}
+                                                                    className={`admin-nav-link admin-grandchild-link${current ? ' is-active' : ''}`}
+                                                                    aria-current={current ? 'page' : undefined}
+                                                                >
+                                                                    {screen.title}
+                                                                </Link>
+                                                            </li>
+                                                        );
+                                                    })}
+                                            </ul>
+                                        </li>
+                                    );
+                                })}
                         </ul>
                     </nav>
                     <WorkspaceNavigation iconOnly={iconOnly} expandSidebar={toggleSidebar} />

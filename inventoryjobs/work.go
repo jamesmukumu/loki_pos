@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"app/catalogue"
 	"app/models"
+	"app/reports"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -81,12 +83,21 @@ func Run(ctx context.Context) error {
 func process(ctx context.Context, event models.InventoryOutbox) error {
 	var workErr error
 	switch event.EventType {
+	case "reports.render":
+		workErr = reports.RenderExport(ctx, event.BusinessID, event.AggregateID)
+	case "inventory.landed_cost_posted", "sale.fulfilled", "sale.returned", "inventory.goods_receipt_posted", "inventory.adjustment_posted", "inventory.opening_posted", "inventory.reclassification_posted", "inventory.supplier_return_posted", "count.reconciled", "transfer.received", "transfer.dispatched", "transfer.loss_resolved":
+		workErr = reports.Project(ctx, event)
+
 	case "media.process":
 		workErr = catalogue.ProcessMedia(ctx, event.BusinessID, event.AggregateID)
 	case "labels.render":
 		workErr = catalogue.ProcessLabelJob(ctx, event.BusinessID, event.AggregateID)
 	case "catalogue.import":
 		workErr = catalogue.ProcessImport(ctx, event.BusinessID, event.AggregateID)
+	case "transfer.allocated", "inventory.document_cancelled", "purchasing.closed", "purchasing.issued", "count.frozen", "count.recount_required", "count.submitted", "count.cancelled", "credit.receipt_posted", "credit.receipt_reversed", "credit.adjustment_posted", "supplier.invoice_posted", "supplier.payment_posted", "supplier.credit_posted", "supplier.credit_allocated":
+	default:
+		workErr = fmt.Errorf("unsupported outbox event type %q", event.EventType)
+
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		item, err := model.Query[models.InventoryOutbox]().WhereEq("id", event.ID).LockForUpdate().First(ctx)
@@ -97,6 +108,18 @@ func process(ctx context.Context, event models.InventoryOutbox) error {
 			return nil
 		}
 		if workErr != nil {
+			slog.WarnContext(ctx, "Outbox event failed", "business_id", item.BusinessID, "event_id", item.ID, "event_type", item.EventType, "error", workErr)
+			if item.EventType == "reports.render" {
+				job, err := model.Query[models.ReportJob]().WhereEq("business_id", item.BusinessID).WhereEq("id", item.AggregateID).First(ctx)
+				if err != nil {
+					return err
+				}
+				job.Status = "failed"
+				job.Error = "Export failed. Review current permissions and retry the export."
+				if err := model.Save(ctx, &job); err != nil {
+					return err
+				}
+			}
 			item.Attempts++
 			item.LastError = "Processing failed. Review the source job and retry after correcting its configuration or permissions."
 			item.Status = "pending"

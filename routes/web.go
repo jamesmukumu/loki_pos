@@ -9,6 +9,7 @@ import (
 	"app/handlers/applications"
 	"app/handlers/applicationsteps"
 	"app/handlers/applicationsubmissions"
+	"app/handlers/commercialpages"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/middleware"
@@ -25,10 +26,12 @@ import (
 func Web(route *routing.Router, cfg *config.Config) {
 	workspaceRoutes(route)
 	inventoryRoutes(route)
+	commercialRoutes(route)
 	route.Get("/", welcome.Show).Name("home").Middleware(workflow.RedirectIncomplete{})
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+		route.Get("/admin/inventory/reports", commercialpages.Index).Name("admin.inventory.reports")
 		route.Get("/admin", adminpreview.Show).Name("admin.overview")
-		for _, screen := range []string{"products", "stock", "purchasing", "transfers", "stocktaking", "adjustments", "tracking", "reports"} {
+		for _, screen := range []string{"products", "stock", "purchasing", "transfers", "stocktaking", "adjustments", "tracking"} {
 			route.Get("/admin/inventory/"+screen, adminpreview.Show).Name("admin.inventory." + screen)
 		}
 		route.Get("/applications", applications.Show).Name("applications.show")
