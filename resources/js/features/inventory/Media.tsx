@@ -229,7 +229,7 @@ export default function Media({
                             {asset.status === 'deleted' && !evidence && (
                                 <button
                                     type="button"
-                                    className="inv-link"
+                                    className="inv-link admin-action-positive"
                                     onClick={() =>
                                         void request(`${base}/assets/restorations/${asset.id}`, {})
                                             .then(reload)
@@ -296,7 +296,12 @@ export default function Media({
                         Close
                     </button>
                     {!evidence && !bulk && (
-                        <button type="button" className="admin-button" disabled={busy} onClick={() => void save()}>
+                        <button
+                            type="button"
+                            className="admin-button admin-action-positive"
+                            disabled={busy}
+                            onClick={() => void save()}
+                        >
                             Save gallery
                         </button>
                     )}

@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from 'react';
+import { Children, useId, type ReactNode } from 'react';
+import { label } from './api';
 export type Option = { value: string; label: string };
 export type FieldSpec = {
     key: string;
@@ -9,6 +10,7 @@ export type FieldSpec = {
     required?: boolean;
     readOnly?: boolean;
     placeholder?: string;
+    optional?: boolean;
 };
 export function Field({
     spec,
@@ -81,7 +83,7 @@ export function Status({ children }: { children: string }) {
             className={`admin-badge${['active', 'ready', 'posted', 'received', 'approved', 'complete', 'completed'].includes(children) ? ' is-good' : ['failed', 'rejected', 'expired', 'recalled'].includes(children) ? ' is-danger' : ''}`}
         >
             <span />
-            {children.replaceAll('_', ' ')}
+            {label(children)}
         </span>
     );
 }
@@ -99,7 +101,17 @@ export function Table({ headers, children, title }: { headers: string[]; childre
                         ))}
                     </tr>
                 </thead>
-                <tbody>{children}</tbody>
+                <tbody>
+                    {Children.toArray(children).length ? (
+                        children
+                    ) : (
+                        <tr>
+                            <td colSpan={headers.length}>
+                                <Empty>No records in this view.</Empty>
+                            </td>
+                        </tr>
+                    )}
+                </tbody>
             </table>
         </div>
     );
