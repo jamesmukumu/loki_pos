@@ -8,13 +8,16 @@ import Media from '../features/inventory/Media';
 import { screens } from '../pages/Admin/navigation';
 import type { Workspace } from '../types/workspace';
 
-const page = vi.hoisted(() => ({ url: '/admin' }));
+const page = vi.hoisted(() => ({ url: '/admin', workspace: undefined as Workspace | undefined }));
 const navigate = vi.hoisted(() => ({ get: vi.fn(), reload: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
     Link: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} />,
     router: navigate,
-    usePage: () => ({ url: page.url, props: { auth: { user: { name: 'Alex', email: 'alex@example.com' } } } }),
+    usePage: () => ({
+        url: page.url,
+        props: { workspace: page.workspace, auth: { user: { name: 'Alex', email: 'alex@example.com' } } },
+    }),
 }));
 const workspace: Workspace = {
     business: {
@@ -46,6 +49,7 @@ const workspace: Workspace = {
 };
 beforeEach(() => {
     localStorage.clear();
+    page.workspace = workspace;
     navigate.get.mockReset();
     navigate.reload.mockReset();
     vi.stubGlobal(
@@ -66,28 +70,40 @@ afterEach(() => {
 });
 
 describe('live inventory workspace', () => {
-    it('keeps all inventory navigation under one parent with children and grandchildren', () => {
-        page.url = '/admin/inventory/transfers';
-        render(<Inventory screen="transfers" businesses={[]} data={{}} />);
-        const nav = within(screen.getByRole('navigation', { name: 'Inventory navigation' }));
-        const parent = nav.getByRole('button', { name: 'Inventory & Stock' });
-        expect(parent.getAttribute('aria-expanded')).toBe('true');
-        expect(nav.getByRole('button', { name: 'Stock Control' }).getAttribute('aria-expanded')).toBe('true');
-        expect(nav.getByRole('link', { name: 'Transfers' }).getAttribute('aria-current')).toBe('page');
-        expect(nav.queryByRole('link', { name: 'Products' })).toBeNull();
-        fireEvent.click(nav.getByRole('button', { name: 'Catalogue' }));
-        expect(nav.getByRole('link', { name: 'Products' })).toBeDefined();
-        fireEvent.click(parent);
-        expect(nav.queryByRole('link')).toBeNull();
+    it('shows the seven daily sections without nested sidebar groups', () => {
+        page.workspace = {
+            ...workspace,
+            grants: [
+                'catalogue.view',
+                'inventory.view',
+                'sales.fulfill',
+                'credit.view',
+                'purchasing.view',
+                'reports.inventory.view',
+            ].map((key) => ({ key, branch_id: '0' })),
+        };
+        page.url = '/admin/inventory/products';
+        render(<Inventory screen="products" businesses={[]} workspace={page.workspace} data={{}} />);
+        const nav = within(screen.getByRole('navigation', { name: 'Workspace navigation' }));
+        expect(nav.getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual([
+            'Dashboard',
+            'Sales',
+            'Products',
+            'Stock',
+            'Customers',
+            'Suppliers',
+            'Reports',
+        ]);
+        expect(nav.queryByRole('button')).toBeNull();
+        expect(nav.getByRole('link', { name: 'Products' }).getAttribute('aria-current')).toBe('page');
     });
-    it('opens the hierarchy from the collapsed sidebar icon', () => {
+    it('keeps daily destinations accessible from the collapsed sidebar', () => {
         localStorage.setItem('loki-pos-sidebar-collapsed', 'true');
         page.url = '/admin/inventory/stocktaking';
-        render(<Inventory screen="stocktaking" businesses={[]} data={{}} />);
-        const nav = within(screen.getByRole('navigation', { name: 'Inventory navigation' }));
-        expect(nav.queryByRole('link')).toBeNull();
-        fireEvent.click(nav.getByRole('button', { name: 'Inventory & Stock' }));
-        expect(nav.getByRole('link', { name: 'Stocktaking' }).getAttribute('aria-current')).toBe('page');
+        render(<Inventory screen="stocktaking" businesses={[]} workspace={workspace} data={{}} />);
+        const nav = within(screen.getByRole('navigation', { name: 'Workspace navigation' }));
+        expect(nav.getByRole('link', { name: 'Stock' }).getAttribute('aria-current')).toBe('page');
+        fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
         expect(localStorage.getItem('loki-pos-sidebar-collapsed')).toBe('false');
     });
     it.each(screens)('renders $title without dummy records or sample disclosures', (item) => {
@@ -128,10 +144,8 @@ describe('live inventory workspace', () => {
         expect(screen.getByText('ACTUAL-101')).toBeDefined();
         fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
         const dialog = within(await screen.findByRole('dialog'));
-        const sku = dialog.getByRole('textbox', { name: 'First variant SKU' }) as HTMLInputElement;
-        expect(sku.readOnly).toBe(true);
-        expect(sku.required).toBe(false);
-        expect(sku.placeholder).toBe('Generated on save');
+        expect(dialog.queryByPlaceholderText('Generated on save')).toBeNull();
+        expect(dialog.queryByRole('textbox', { name: /Product code|SKU/ })).toBeNull();
         fireEvent.change(dialog.getByRole('textbox', { name: /Product name/ }), {
             target: { value: 'New live product' },
         });
@@ -203,8 +217,8 @@ it.each([
     ['brand', 'Brand code'],
     ['supplier', 'Supplier code'],
     ['conversion', 'Pack code'],
-    ['variant', 'SKU'],
-])('makes the %s identifier read-only and optional', (mode, label) => {
+    ['variant', 'Product code'],
+])('omits the generated %s identifier from create and edit forms', (mode, label) => {
     const { rerender } = render(
         <Editor
             editor={{ mode, title: 'Create record' }}
@@ -216,10 +230,8 @@ it.each([
             saved={() => {}}
         />,
     );
-    const input = screen.getByRole('textbox', { name: label }) as HTMLInputElement;
-    expect(input.readOnly).toBe(true);
-    expect(input.required).toBe(false);
-    expect(input.placeholder).toBe('Generated on save');
+    expect(screen.queryByRole('textbox', { name: label })).toBeNull();
+    expect(screen.queryByPlaceholderText('Generated on save')).toBeNull();
     rerender(
         <Editor
             key="existing"
@@ -232,9 +244,7 @@ it.each([
             saved={() => {}}
         />,
     );
-    const existing = screen.getByRole('textbox', { name: label }) as HTMLInputElement;
-    expect(existing.value).toBe(mode === 'variant' ? 'LEGACY-SKU' : 'LEGACY-CODE');
-    expect(existing.readOnly).toBe(true);
+    expect(screen.queryByRole('textbox', { name: label })).toBeNull();
 });
 
 it('keeps manufacturer and supplier identifiers editable', () => {
@@ -262,10 +272,10 @@ it('keeps manufacturer and supplier identifiers editable', () => {
             saved={() => {}}
         />,
     );
-    expect((screen.getByRole('textbox', { name: 'Supplier SKU' }) as HTMLInputElement).readOnly).toBe(false);
+    expect((screen.getByRole('textbox', { name: 'Supplier product code' }) as HTMLInputElement).readOnly).toBe(false);
 });
 
-it('keeps the existing pack code when selecting a pack to revise', () => {
+it('preserves a revised pack identifier without exposing a code input', async () => {
     render(
         <Editor
             editor={{ mode: 'conversion', title: 'Pack conversion', initial: { variant_id: '101' } }}
@@ -279,13 +289,14 @@ it('keeps the existing pack code when selecting a pack to revise', () => {
     );
     const select = screen.getByRole('combobox', { name: 'Existing pack to revise (optional)' });
     fireEvent.change(select, { target: { value: '102' } });
-    const code = screen.getByRole('textbox', { name: 'Pack code' }) as HTMLInputElement;
-    expect(code.value).toBe('OLD-PACK');
-    expect(code.readOnly).toBe(true);
+    expect(screen.queryByRole('textbox', { name: 'Pack code' })).toBeNull();
     expect((screen.getByRole('textbox', { name: /Base units in this pack/ }) as HTMLInputElement).value).toBe('12');
     fireEvent.change(select, { target: { value: '' } });
-    expect(code.value).toBe('');
-    expect(code.placeholder).toBe('Generated on save');
+    expect((screen.getByRole('textbox', { name: /Base units in this pack/ }) as HTMLInputElement).value).toBe('1');
+    fireEvent.change(select, { target: { value: '102' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(JSON.parse(vi.mocked(fetch).mock.calls[0][1]?.body as string).code).toBe('OLD-PACK');
 });
 
 it.each([

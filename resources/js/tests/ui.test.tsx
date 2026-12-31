@@ -8,6 +8,10 @@ import Button from '../components/ui/Button';
 afterEach(cleanup);
 
 describe('shared Loki action buttons', () => {
+    it.each(['positive', 'destructive', 'neutral'] as const)('supports an explicit %s action intent', (intent) => {
+        render(<Button intent={intent} label="Action" />);
+        expect(screen.getByRole('button', { name: 'Action' }).classList.contains(`admin-action-${intent}`)).toBe(true);
+    });
     it('uses the same primary pill style for actions and preserves native form semantics', () => {
         const ref = createRef<PrimeButton>();
         render(<Button ref={ref} label="Save" type="submit" className="custom-action" />);

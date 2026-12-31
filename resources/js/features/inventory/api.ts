@@ -1,4 +1,5 @@
 import { csrfRequest } from '../../components/csrfRequest';
+import { plainLabel } from './labels';
 export type Row = Record<string, string | number | boolean | null>;
 export type InventoryData = Record<string, unknown>;
 export type Detail = {
@@ -15,7 +16,7 @@ export type Detail = {
 };
 export const value = (row: Row | undefined, key: string, fallback = '') => String(row?.[key] ?? fallback);
 export const rows = (data: InventoryData, key: string): Row[] => (Array.isArray(data[key]) ? data[key] : []) as Row[];
-export const label = (text: string) => text.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+export const label = plainLabel;
 export const id = (text: string | undefined) => text || '0';
 export class InventoryError extends Error {
     code: string;
