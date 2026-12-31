@@ -17,6 +17,7 @@ import (
 	"app/jobs"
 	"app/listeners"
 	"app/models"
+	"app/operations"
 	"app/resources"
 	"app/routes"
 	"app/services"
@@ -48,7 +49,7 @@ func Options() laravel.Options {
 		Commands:  commands.All,
 		Schedule:  commands.Schedule,
 		Listeners: listeners.All,
-		Jobs:      append(jobs.All, inventoryjobs.Work{}),
+		Jobs:      append(jobs.All, inventoryjobs.Work{}, operations.Maintenance{}, operations.Nightly{}),
 
 		Services: laravel.BuildServices(services.New),
 	}

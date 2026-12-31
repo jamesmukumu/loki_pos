@@ -5,6 +5,7 @@ import (
 	"app/catalogue"
 	"app/handlers/inventoryhttp"
 	"app/models"
+	"app/reports"
 	"app/stock"
 	"context"
 	"go.laravel.com/auth"
@@ -257,6 +258,13 @@ func records(ctx context.Context, a models.WorkspaceAccess, screen string, f Fil
 				}
 			}
 			branches = filtered
+		}
+		if screen == "overview" {
+			summary, err := reports.Dashboard(ctx, a, branches)
+			if err != nil {
+				return nil, err
+			}
+			result["commercial_summary"] = summary
 		}
 		items, err := model.Query[models.StockBalance]().WhereEq("business_id", biz).WhereIn("branch_id", branches).WhereEqIf(f.Status != "", "bucket", f.Status).WhereRaw("(? = '' OR EXISTS (SELECT v.id FROM variants v WHERE v.business_id = stock_balances.business_id AND v.id=stock_balances.variant_id AND (v.sku LIKE ? OR v.name LIKE ?)))", f.Search, "%"+f.Search+"%", "%"+f.Search+"%").OrderByDesc("id").Offset(offset).Limit(26).Get(ctx)
 		if err != nil {

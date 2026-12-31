@@ -1,3 +1,4 @@
+import { decimalMoney } from '../../features/commercial/money';
 import { csrfRequest } from '../../components/csrfRequest';
 import { randomUUID } from '../../features/inventory/uuid';
 import { Link, router } from '@inertiajs/react';
@@ -226,6 +227,36 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                             </Link>
                                         ))}
                                     </div>
+                                    {records('commercial_summary').length > 0 && (
+                                        <Table
+                                            title="Today's commercial activity"
+                                            headers={[
+                                                'Branch',
+                                                'Net units',
+                                                'Net revenue',
+                                                'Gross profit',
+                                                'Customer debt',
+                                            ]}
+                                        >
+                                            {records('commercial_summary').map((row) => (
+                                                <tr key={value(row, 'branch')}>
+                                                    <td>{value(row, 'branch')}</td>
+                                                    <td>{value(row, 'net_units', '—')}</td>
+                                                    {[
+                                                        'net_revenue_minor',
+                                                        'gross_profit_minor',
+                                                        'customer_debt_minor',
+                                                    ].map((key) => (
+                                                        <td key={key}>
+                                                            {row[key] === undefined
+                                                                ? '—'
+                                                                : `${value(row, 'currency')} ${decimalMoney(value(row, key, '0'), value(row, 'currency') === 'UGX' ? 0 : 2)}`}
+                                                        </td>
+                                                    ))}
+                                                </tr>
+                                            ))}
+                                        </Table>
+                                    )}
                                     <PendingActionsPanel />
                                     <section className="inv-panel">
                                         <div className="inv-section-heading">
