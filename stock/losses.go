@@ -64,7 +64,7 @@ func ResolveTransferLoss(ctx context.Context, userID, businessID, id, revision i
 			if line.Quantity.Sign() <= 0 || line.Quantity.Cmp(remaining) > 0 {
 				return Result{}, Conflict("LOSS_EXCEEDED", "Loss exceeds the transfer's outstanding transit quantity.")
 			}
-			value := line.Quantity.Mul(allocation.Value).Div(allocation.Quantity, 8)
+			value := line.Quantity.Mul(allocation.Value.Sub(allocation.ReceivedValue).Sub(allocation.LostValue)).Div(remaining, 8)
 			if line.Quantity.Equal(remaining) {
 				value = allocation.Value.Sub(allocation.ReceivedValue).Sub(allocation.LostValue)
 			}

@@ -380,7 +380,7 @@ func ReceiveTransfer(ctx context.Context, userID, businessID, id int64, key stri
 			if accepted.Sign() < 0 || quarantined.Sign() < 0 || quantity.Sign() <= 0 || quantity.Cmp(remaining) > 0 {
 				return Result{}, Conflict("OVER_RECEIPT", "Receipt exceeds the dispatch's outstanding quantity.")
 			}
-			value := quantity.Mul(allocation.Value).Div(allocation.Quantity, 8)
+			value := quantity.Mul(allocation.Value.Sub(allocation.ReceivedValue).Sub(allocation.LostValue)).Div(remaining, 8)
 			if quantity.Equal(remaining) {
 				value = allocation.Value.Sub(allocation.ReceivedValue).Sub(allocation.LostValue)
 			}

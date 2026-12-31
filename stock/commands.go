@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
@@ -69,6 +70,8 @@ func RequireKey(key string) error {
 
 // Change owns the outer transaction. Inner actions receive its context and never publish external effects.
 func Change(ctx context.Context, userID, businessID int64, permission string, branchID int64, operation, key string, command any, action func(context.Context, models.WorkspaceAccess) (Result, error)) (Result, error) {
+	started := time.Now()
+	rootCommand := !db.InTransaction(ctx)
 	var result Result
 	err := db.TransactionWithAttempts(ctx, 3, func(ctx context.Context) error {
 		if _, err := model.Query[models.Business]().WhereEq("id", businessID).WhereEq("status", "active").SharedLock().First(ctx); db.IsNotFound(err) {
@@ -108,6 +111,15 @@ func Change(ctx context.Context, userID, businessID int64, permission string, br
 				return json.Unmarshal([]byte(record.Result), &result)
 			}
 		}
+		if branchID != 0 {
+			block, err := model.Query[models.PostingBlock]().WhereEq("business_id", businessID).WhereEq("branch_id", branchID).WhereEq("active", true).Count(ctx)
+			if err != nil {
+				return err
+			}
+			if block > 0 {
+				return Conflict("POSTING_BLOCKED", "Posting is blocked pending reconciliation.")
+			}
+		}
 		result, err = action(ctx, actor)
 		if err != nil {
 			return err
@@ -125,8 +137,14 @@ func Change(ctx context.Context, userID, businessID int64, permission string, br
 		}
 		return nil
 	})
+	if db.IsUniqueViolation(err) {
+		err = Conflict("DUPLICATE_SOURCE", "This reference or source operation has already been recorded.")
+	}
 	if db.FailureOf(err) == db.Deadlock || db.FailureOf(err) == db.LockTimeout {
 		err = &Error{"POSTING_BUSY", "Stock is busy. Retry with the same idempotency key.", 503}
+	}
+	if rootCommand {
+		slog.InfoContext(ctx, "Stock command completed", "business_id", businessID, "branch_id", branchID, "operation", operation, "duration_ms", time.Since(started).Milliseconds(), "succeeded", err == nil)
 	}
 	return result, err
 }
