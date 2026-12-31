@@ -25,7 +25,7 @@ describe('inventory capture', () => {
     it('keeps leading zeroes and Snowflake references as strings and accepts repeated physical scans', async () => {
         const onScan = vi.fn();
         render(<Scanner base="/businesses/90071992547409931/inventory" branch="90071992547409930" onScan={onScan} />);
-        const input = screen.getByLabelText('Barcode / SKU');
+        const input = screen.getByLabelText('Barcode / Product code');
         for (const terminator of ['Enter', 'Tab']) {
             fireEvent.change(input, { target: { value: '0012345678905' } });
             fireEvent.keyDown(input, { key: terminator });
@@ -50,11 +50,11 @@ describe('inventory capture', () => {
         } as Response);
         const onScan = vi.fn();
         render(<Scanner base="/inventory" branch="1" onScan={onScan} />);
-        fireEvent.change(screen.getByLabelText('Barcode / SKU'), { target: { value: 'UNKNOWN' } });
+        fireEvent.change(screen.getByLabelText('Barcode / Product code'), { target: { value: 'UNKNOWN' } });
         fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
         await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Unknown barcode'));
         expect(onScan).not.toHaveBeenCalled();
-        expect((screen.getByLabelText('Barcode / SKU') as HTMLInputElement).value).toBe('UNKNOWN');
+        expect((screen.getByLabelText('Barcode / Product code') as HTMLInputElement).value).toBe('UNKNOWN');
     });
     it('offers a clear manual fallback when camera detection is unavailable', async () => {
         render(<Scanner base="/inventory" branch="1" onScan={vi.fn()} />);

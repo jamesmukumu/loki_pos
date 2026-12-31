@@ -210,7 +210,7 @@ export default function Document({
         <button
             key={operation}
             type="button"
-            className="admin-button is-secondary"
+            className={`admin-button admin-action-${['cancellations', 'returns', 'losses'].includes(operation) ? 'destructive' : 'positive'}`}
             onClick={() => open({ operation, title, fields, initial })}
         >
             {title}
@@ -329,7 +329,11 @@ export default function Document({
                     permitted('purchasing.issue') &&
                     button('issues', 'Issue purchase order', [reason])}
                 {kind === 'purchase_order' && ['issued', 'partial'].includes(state) && permitted('receiving.post') && (
-                    <button type="button" className="admin-button" onClick={() => source('goods_receipt')}>
+                    <button
+                        type="button"
+                        className="admin-button admin-action-positive"
+                        onClick={() => source('goods_receipt')}
+                    >
                         Receive delivery
                     </button>
                 )}
@@ -340,7 +344,7 @@ export default function Document({
                 {kind === 'goods_receipt' && state === 'posted' && permitted('supplier_returns.create') && (
                     <button
                         type="button"
-                        className="admin-button is-secondary"
+                        className="admin-button is-secondary admin-action-positive"
                         onClick={() => source('supplier_return')}
                     >
                         Create supplier return
@@ -445,7 +449,7 @@ export default function Document({
                     button('exceptions', 'Record found-stock exception', [
                         {
                             key: 'variant_id',
-                            label: 'Variant',
+                            label: 'Product option',
                             required: true,
                             options: rows(data, 'variant_options').map((row) => ({
                                 value: value(row, 'id'),
@@ -492,9 +496,9 @@ export default function Document({
             <Table
                 title="Document lines"
                 headers={[
-                    'SKU / item',
+                    'Product code / item',
                     'Tracking / bucket',
-                    ...(detail.count_supervisor ? ['Base quantity', 'Progress'] : []),
+                    ...(detail.count_supervisor ? ['Quantity', 'Progress'] : []),
                     ...(detail.cost_visible ? ['Unit cost'] : []),
                     ...(kind === 'count' && detail.count_supervisor ? ['Expected', 'Counted'] : []),
                 ]}
@@ -567,7 +571,7 @@ export default function Document({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className="inv-link"
+                                                    className="inv-link admin-action-positive"
                                                     onClick={() =>
                                                         open({
                                                             operation: 'coverage',
@@ -624,6 +628,7 @@ export default function Document({
                 <Dialog
                     visible
                     modal
+                    className="pos-admin inv-dialog"
                     header={action.title}
                     style={{ width: 'min(680px, 96vw)' }}
                     onHide={() => {
@@ -683,8 +688,12 @@ export default function Document({
                             >
                                 Back
                             </button>
-                            <button type="submit" className="admin-button" disabled={busy}>
-                                {busy ? 'Working…' : 'Confirm'}
+                            <button
+                                type="submit"
+                                className={`admin-button admin-action-${['cancellations', 'returns', 'losses'].includes(action.operation) ? 'destructive' : 'positive'}`}
+                                disabled={busy}
+                            >
+                                {busy ? 'Working…' : action.title}
                             </button>
                         </div>
                     </form>

@@ -18,7 +18,7 @@ export default function Scanner({
 }) {
     const [code, setCode] = useState('');
     const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState('Scan with a keyboard scanner, or enter a barcode / SKU.');
+    const [message, setMessage] = useState('Scan with a keyboard scanner, or enter a barcode / Product code.');
     const [camera, setCamera] = useState(false);
     const video = useRef<HTMLVideoElement>(null);
     const stream = useRef<MediaStream | null>(null);
@@ -99,12 +99,12 @@ export default function Scanner({
         };
     }, [camera]);
     return (
-        <section className="inv-scanner" aria-label="Barcode and SKU lookup">
+        <section className="inv-scanner" aria-label="Barcode and Product code lookup">
             <div className="inv-scanner-icon">
                 <i className="pi pi-barcode" aria-hidden="true" />
             </div>
             <div className="inv-scanner-content">
-                <label htmlFor={`scan-${context}`}>Barcode / SKU</label>
+                <label htmlFor={`scan-${context}`}>Barcode / Product code</label>
                 <div className="inv-inline">
                     <input
                         id={`scan-${context}`}
