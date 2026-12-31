@@ -33,6 +33,13 @@ func Prepare(ctx context.Context, actor models.WorkspaceAccess, doc models.Stock
 		if err != nil {
 			return nil, auth.DenyAsNotFound()
 		}
+		branch, err := model.Query[models.Branch]().WhereEq("business_id", actor.Business.ID).WhereEq("id", location.BranchID).First(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if err := CheckPeriod(ctx, actor.Business.ID, location.BranchID, Today(ctx, branch.Timezone)); err != nil {
+			return nil, err
+		}
 		if !actor.Can("business.view", location.BranchID) {
 			return nil, auth.Deny("Location is outside your branch scope.")
 		}
@@ -56,6 +63,13 @@ func Prepare(ctx context.Context, actor models.WorkspaceAccess, doc models.Stock
 	})
 	l := &Ledger{Actor: actor, Document: doc, Values: map[ValuationKey]*models.BranchValuation{}, Transit: map[ValuationKey]*totals{}}
 	for _, key := range keys {
+		branch, err := model.Query[models.Branch]().WhereEq("business_id", actor.Business.ID).WhereEq("id", key.BranchID).First(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if err := CheckPeriod(ctx, actor.Business.ID, key.BranchID, Today(ctx, branch.Timezone)); err != nil {
+			return nil, err
+		}
 		if _, ok := l.Values[key]; ok {
 			continue
 		}
@@ -85,6 +99,9 @@ func Prepare(ctx context.Context, actor models.WorkspaceAccess, doc models.Stock
 func (l *Ledger) Start(ctx context.Context, action string) (int64, error) {
 	branch, err := model.Query[models.Branch]().WhereEq("business_id", l.Actor.Business.ID).WhereEq("id", l.Document.BranchID).First(ctx)
 	if err != nil {
+		return 0, err
+	}
+	if err := CheckPeriod(ctx, l.Actor.Business.ID, l.Document.BranchID, Today(ctx, branch.Timezone)); err != nil {
 		return 0, err
 	}
 	l.Journal = models.StockJournal{ID: NewID(ctx), BusinessID: l.Actor.Business.ID, DocumentID: l.Document.ID, Action: action, Sequence: 1, PostedBy: l.Actor.Membership.ID, CorrelationID: Ref(NewID(ctx)), Reason: l.Document.Reason, BusinessDate: Today(ctx, branch.Timezone), Timezone: branch.Timezone}

@@ -2,7 +2,7 @@
 
 Loki POS is a point-of-sale application being built with Go and Laravel for Go. It combines a Go backend with MySQL persistence and an Inertia-powered React frontend.
 
-The repository currently contains the application foundation: configuration, routing, database migrations, user/authentication models, sessions, cache, queues, seeders, and the initial frontend shell. Sales, inventory, checkout, payment, receipt, and reporting workflows are planned next and are listed in the roadmap below.
+The application includes workspace access, catalogue and stock operations, recorded sales, customer credit, supplier finance, reporting and replenishment. Payment-provider integration and a full register remain separate work.
 
 ## Technology stack
 
@@ -249,8 +249,8 @@ Use `.env.example` as the safe template for required configuration. If a secret 
 ## Batch 1: workspace and access management
 
 Batch 1 adds business activation, users and invitations, tenant and branch scoped roles,
-branches and locations, independent approvals, and audit history. Inventory pages still
-show sample data; catalogue, stock movements, purchasing, and sales belong to later batches.
+branches and locations, independent approvals, and audit history. Catalogue, inventory and
+commercial screens use authorized business data.
 
 Apply the forward migrations and synchronize the permission catalogue:
 
@@ -332,3 +332,27 @@ permission to protected owner roles; no schema migration is required.
 ## License
 
 This project is distributed under the license in [LICENSE.md](LICENSE.md).
+
+
+## Batch 3: commercial inventory
+
+Sales supports recorded immediate sales and reserved orders, partial fulfillment and linked returns. Stock and financial posting share a transaction. Customer accounts support limits, overdue blocking, independently approved exceptions and write-offs, invoice allocations, deposit use/refunds and receipt reversals. Supplier finance supports receipt matching, payments, return credits and unapplied-credit allocation. Monetary input uses the business currency; API amounts remain exact integer minor-unit strings.
+
+Reports include current stock, historical movements/valuation, revenue/units/profit rankings, ABC, sell-through, turnover, cover, dead stock, shrinkage, expiry, supplier performance, transit and debt aging. Exports use the private local disk, expire after 24 hours and recheck access on download. Min/max replenishment creates selected draft POs/transfers through normal approval. Late added landed costs retain receipt attribution across stock, sales, returns and fixed dispatch costs.
+
+Apply the forward migrations with `go run . migrate`, keep `queue:work` running, and invoke `schedule:run` every minute. Scheduled work releases expired 15-minute sale reservations, expires exports, checks failed events and abandoned counts, and runs nightly reconciliation/replenishment alerts. Existing customized permission grants are preserved.
+
+### Recovery and operating checks
+
+- Run `go run . commercial:reconcile BUSINESS_ID` to compare stock, customer/supplier ledgers, deposits, holds and allocations. Nightly mismatches block business posting; investigate the immutable source records before repairing projections.
+- Run `go run . inventory:rebuild BUSINESS_ID` after resolving the cause. It blocks posting, obtains a business maintenance lock, rebuilds projections and resumes posting only when reconciliation passes. Failure leaves the block in place; never edit posted entries to match a screen.
+- Run `go run . inventory:retry BUSINESS_ID EVENT_ID` after correcting a failed worker's configuration or permissions. Event processing is ordered and deduplicated. Failed report jobs remain visible; request a new export if access changed.
+- A count frozen for over four hours emits a supervisor warning. Resume or cancel it through its existing authorized stocktake flow; no automatic unfreeze is performed.
+- Monitor structured `Stock command completed` logs for latency and errors. Alert on reconciliation mismatches, outbox age above 60 seconds, and a posting failure rate above 1% over five minutes with at least 20 root commands. No external alert destination is configured by this change.
+- Before rollout, restore a consistent backup into an isolated staging database, run migrations twice, run commercial reconciliation, rebuild/replay projections and reconcile again. Verify row counts, financial totals and serial custody before a single-business pilot. Never use `migrate:fresh` against application data.
+
+### Batch 3 verification
+
+Database tests require an isolated MySQL account with permission to create test databases. The concurrency suite uses independent connections only after verifying the database is a framework-created test copy. Run the optional scale check with `LOKI_PERFORMANCE=1 go test ./tests/concurrency -run TestCommercialPerformance -count=1 -v`.
+
+Local MySQL 8.4 validation of 50,000 variants, ten branches and twenty concurrent users measured p95 authorized stock lookup at 210 ms and atomic immediate-sale posting at 241 ms over 100 operations. These are local measurements; repeat against the actual TiDB/deployment topology before pilot. Production restore, external alert routing and pilot approval remain deployment gates.
