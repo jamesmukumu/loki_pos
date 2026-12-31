@@ -2,6 +2,8 @@ name: loki-pos
 x-app: &app
   image: ${POS_IMAGE:?Set POS_IMAGE to the tested release image}
   env_file: .env
+  environment: &app-environment
+    INVENTORY_CLAMAV_ADDRESS: clamav:3310
   restart: unless-stopped
   init: true
   user: "10001:10001"
@@ -16,8 +18,21 @@ x-app: &app
   depends_on:
     db:
       condition: service_healthy
+    clamav:
+      condition: service_healthy
 
 services:
+  clamav:
+    image: clamav/clamav:1.5_base
+    restart: unless-stopped
+    volumes:
+      - clamav:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
   db:
     image: mysql:8.4
     restart: unless-stopped
@@ -37,6 +52,7 @@ services:
   app:
     <<: *app
     environment:
+      <<: *app-environment
       SNOWFLAKE_NODE_ID: '1'
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: '6000'
@@ -50,11 +66,13 @@ services:
   worker:
     <<: *app
     environment:
+      <<: *app-environment
       SNOWFLAKE_NODE_ID: '2'
     command: ["queue:work"]
   scheduler:
     <<: *app
     environment:
+      <<: *app-environment
       SNOWFLAKE_NODE_ID: '3'
     command: ["schedule:work"]
 
@@ -62,5 +80,6 @@ secrets:
   mysql_root_password:
     file: ./mysql-root-password
 volumes:
+  clamav:
   mysql:
   storage:

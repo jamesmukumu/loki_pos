@@ -68,7 +68,7 @@ docker image inspect "$POS_IMAGE" >/dev/null
 mv .env.next .env
 compose=(docker compose --project-name loki-pos --env-file /opt/loki-pos/.env -f /opt/loki-pos/compose.production.yml)
 "${compose[@]}" config --quiet
-"${compose[@]}" up -d --wait db
+"${compose[@]}" up -d --wait --wait-timeout 600 db clamav
 # Quiesce writers before backup and migration. Never automatically reverse a database migration.
 "${compose[@]}" stop app worker scheduler
 mkdir -p backups
