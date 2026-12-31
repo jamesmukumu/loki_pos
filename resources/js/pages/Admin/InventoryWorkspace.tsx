@@ -194,7 +194,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                         {[
                                             {
                                                 title: 'Your catalogue',
-                                                text: 'Products, SKUs, packs and images',
+                                                text: 'Products, Product codes, packs and images',
                                                 path: '/admin/inventory/products',
                                                 icon: 'box',
                                             },
@@ -285,7 +285,9 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                             aria-label="Search inventory"
                                             value={search}
                                             placeholder={
-                                                screen === 'products' ? 'Search product name or SKU' : 'Search records'
+                                                screen === 'products'
+                                                    ? 'Search product name or Product code'
+                                                    : 'Search records'
                                             }
                                             onChange={(event) => setSearch(event.target.value)}
                                         />
@@ -326,7 +328,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                             <>
                                                 <button
                                                     type="button"
-                                                    className="admin-button"
+                                                    className="admin-button admin-action-positive"
                                                     onClick={() => create('product', 'Add product')}
                                                 >
                                                     <i className="pi pi-plus" aria-hidden="true" />
@@ -398,8 +400,8 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                             </div>
                                             <p className="inv-muted">
                                                 Up to 5,000 rows. Required columns: name, sku, base_unit. Optional:
-                                                variant, tracking, barcode, format. Stock quantities are posted through
-                                                opening stock or receiving.
+                                                product option, tracking, barcode, format. Stock quantities are posted
+                                                through opening stock or receiving.
                                             </p>
                                             <label className="inv-upload">
                                                 Choose CSV for preview
@@ -413,8 +415,8 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                                 <>
                                                     <p className="inv-muted">
                                                         For bulk image mapping, upload images first, then use a manifest
-                                                        to map each ready asset reference to an exact SKU. The filename
-                                                        is retained for review.
+                                                        to map each ready asset reference to an exact Product code. The
+                                                        filename is retained for review.
                                                     </p>
                                                     <a className="inv-link" href={`${base}/exports/media-template`}>
                                                         Download image manifest template
@@ -453,7 +455,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                                     ) && (
                                                         <button
                                                             type="button"
-                                                            className="admin-button is-secondary"
+                                                            className="admin-button is-secondary admin-action-positive"
                                                             onClick={() =>
                                                                 void request(
                                                                     `${base}/assets/import-confirmations/${job.id}`,
@@ -529,7 +531,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                     <section className="inv-panel">
                                         <div className="inv-section-heading">
                                             <div>
-                                                <h2>Products & variants</h2>
+                                                <h2>Products & product options</h2>
                                             </div>
                                             <span className="inv-muted">
                                                 {records('products').length} products on this page
@@ -538,7 +540,12 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                         {records('products').length ? (
                                             <Table
                                                 title="Product catalogue"
-                                                headers={['Product / variant', 'SKU & tracking', 'Status', 'Controls']}
+                                                headers={[
+                                                    'Product / variant',
+                                                    'Product code & tracking',
+                                                    'Status',
+                                                    'Controls',
+                                                ]}
                                             >
                                                 {records('products').flatMap((product) => {
                                                     const variants = records('variants').filter(
@@ -599,27 +606,31 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                                                                 onClick={() =>
                                                                                     create(
                                                                                         'variant',
-                                                                                        'Edit variant',
+                                                                                        'Edit product option',
                                                                                         { base_unit: '', tracking: '' },
                                                                                         variant,
                                                                                     )
                                                                                 }
                                                                             >
-                                                                                Variant
+                                                                                Product option
                                                                             </button>
                                                                             <button
                                                                                 type="button"
-                                                                                className="inv-link"
+                                                                                className="inv-link admin-action-positive"
                                                                                 onClick={() =>
-                                                                                    create('variant', 'Add variant', {
-                                                                                        product_id: value(
-                                                                                            product,
-                                                                                            'id',
-                                                                                        ),
-                                                                                    })
+                                                                                    create(
+                                                                                        'variant',
+                                                                                        'Add product option',
+                                                                                        {
+                                                                                            product_id: value(
+                                                                                                product,
+                                                                                                'id',
+                                                                                            ),
+                                                                                        },
+                                                                                    )
                                                                                 }
                                                                             >
-                                                                                Add variant
+                                                                                Add product option
                                                                             </button>
                                                                             {can(
                                                                                 workspace,
@@ -828,14 +839,14 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                         ) : tab === 'valuation' ? (
                                             <>
                                                 <p className="inv-muted">
-                                                    Weighted average cost is pooled by branch and variant and includes
-                                                    owned stock in transit.
+                                                    Weighted average cost is pooled by branch and product option and
+                                                    includes owned stock in transit.
                                                 </p>
                                                 <Table
                                                     title="Branch valuation"
                                                     headers={[
                                                         'Branch',
-                                                        'Variant',
+                                                        'Product option',
                                                         'Owned quantity',
                                                         'Value',
                                                         'Average cost',
@@ -868,7 +879,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                             <Table
                                                 title="Stock balances"
                                                 headers={[
-                                                    'Product / SKU',
+                                                    'Product / Product code',
                                                     'Branch / location',
                                                     'Bucket',
                                                     'On hand',
@@ -912,7 +923,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                                         </td>
                                                         <td>
                                                             {row.lot_id !== '0'
-                                                                ? `Lot ${row.lot_id}`
+                                                                ? `Batch ${row.lot_id}`
                                                                 : row.serial_id !== '0'
                                                                   ? `Serial ${row.serial_id}`
                                                                   : '—'}
@@ -955,7 +966,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                                 <button
                                                     key={kind}
                                                     type="button"
-                                                    className="admin-button"
+                                                    className="admin-button admin-action-positive"
                                                     onClick={() => stockDocument(kind)}
                                                 >
                                                     <i className="pi pi-plus" aria-hidden="true" />
@@ -966,7 +977,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                             <>
                                                 <button
                                                     type="button"
-                                                    className="admin-button is-secondary"
+                                                    className="admin-button is-secondary admin-action-positive"
                                                     onClick={() => create('supplier', 'Add supplier')}
                                                 >
                                                     Add supplier
@@ -1082,12 +1093,12 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                     <section className="inv-panel">
                                         <div className="inv-section-heading">
                                             <div>
-                                                <h2>Lots & expiry</h2>
+                                                <h2>Batches & expiry</h2>
                                             </div>
                                         </div>
                                         <Table
-                                            title="Lots"
-                                            headers={['Lot', 'Variant', 'Expiry', 'Status', 'Receipt line']}
+                                            title="Batches"
+                                            headers={['Batch', 'Product option', 'Expiry', 'Status', 'Receipt line']}
                                         >
                                             {records('lots').map((row) => (
                                                 <tr key={value(row, 'id')}>
@@ -1142,7 +1153,13 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                         </div>
                                         <Table
                                             title="Serials"
-                                            headers={['Serial', 'Variant', 'Location / transit', 'Bucket', 'Status']}
+                                            headers={[
+                                                'Serial',
+                                                'Product option',
+                                                'Location / transit',
+                                                'Bucket',
+                                                'Status',
+                                            ]}
                                         >
                                             {records('serials').map((row) => (
                                                 <tr key={value(row, 'id')}>
@@ -1202,7 +1219,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                 {can(workspace, 'labels.templates.manage') && (
                                     <button
                                         type="button"
-                                        className="inv-link"
+                                        className="inv-link admin-action-positive"
                                         onClick={() => create('template', 'New label template version')}
                                     >
                                         New template
@@ -1295,7 +1312,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                 <div className="inv-inline">
                                     <button
                                         type="button"
-                                        className="admin-button is-secondary"
+                                        className="admin-button is-secondary admin-action-positive"
                                         onClick={() => create('scanner', 'Add scanner profile')}
                                     >
                                         Add scanner
@@ -1402,7 +1419,7 @@ export default function InventoryWorkspace({ workspace, screen, data, filters = 
                                         <td>
                                             <button
                                                 type="button"
-                                                className="inv-link"
+                                                className="inv-link admin-action-positive"
                                                 onClick={() =>
                                                     void request(`${base}/assets/job-retries/${job.id}`, {})
                                                         .then(() => {

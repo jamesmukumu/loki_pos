@@ -124,9 +124,7 @@ export default function Editor({
     const text = (key: string, title: string, required = false, type = 'text'): FieldSpec => ({
         key,
         label: title,
-        required: (key === 'code' || key === 'sku') && editor.mode !== 'importrow' ? false : required,
-        readOnly: (key === 'code' || key === 'sku') && editor.mode !== 'importrow',
-        placeholder: (key === 'code' || key === 'sku') && editor.mode !== 'importrow' ? 'Generated on save' : undefined,
+        required,
         type,
     });
     const states = [
@@ -134,8 +132,8 @@ export default function Editor({
         { value: 'archived', label: 'Archived' },
     ];
     const variantFields: FieldSpec[] = [
-        text('name', 'Variant name', true),
-        text('sku', 'SKU'),
+        text('name', 'Product option name', true),
+        text('sku', 'Product code'),
         select(
             'base_unit',
             'Base unit',
@@ -163,7 +161,7 @@ export default function Editor({
             select('status', 'Status', states),
             ...(!existing
                 ? [
-                      text('sku', 'First variant SKU'),
+                      text('sku', 'First product option Product code'),
                       select(
                           'base_unit',
                           'Base unit',
@@ -197,7 +195,7 @@ export default function Editor({
         ],
         mapping: [
             select('supplier_id', 'Supplier', options('supplier_options')),
-            select('variant_id', 'Variant', variantOptions),
+            select('variant_id', 'Product option', variantOptions),
             select(
                 'conversion_id',
                 'Purchase unit',
@@ -208,7 +206,7 @@ export default function Editor({
                         label: `${value(row, 'code')} · ${value(row, 'factor')} base units`,
                     })),
             ),
-            text('supplier_sku', 'Supplier SKU'),
+            text('supplier_sku', 'Supplier product code'),
             text('unit_cost', 'Cost per purchase unit', true, 'decimal'),
             text('moq', 'Minimum order (purchase units)', true, 'decimal'),
             text('order_multiple', 'Order multiple (purchase units)', true, 'decimal'),
@@ -254,7 +252,7 @@ export default function Editor({
         ],
         assortment: [
             select('branch_id', 'Branch', branchOptions),
-            select('variant_id', 'Variant', variantOptions),
+            select('variant_id', 'Product option', variantOptions),
             select('enabled', 'Available for ordering', [
                 { value: 'true', label: 'Enabled' },
                 { value: 'false', label: 'Disabled' },
@@ -308,12 +306,17 @@ export default function Editor({
         parser: [
             text('name', 'Weight label profile name', true),
             text('prefix', 'Barcode prefix', true),
-            text('variant_start', 'SKU start position (from 0)', true, 'number'),
-            text('variant_length', 'SKU length', true, 'number'),
+            text('variant_start', 'Product code start position (from 0)', true, 'number'),
+            text('variant_length', 'Product code length', true, 'number'),
             text('quantity_start', 'Quantity start position (from 0)', true, 'number'),
             text('quantity_length', 'Quantity length', true, 'number'),
             text('decimal_places', 'Quantity decimal places', true, 'number'),
-            text('fixture_lines', 'Expected scans: one raw barcode | SKU | quantity per line', true, 'textarea'),
+            text(
+                'fixture_lines',
+                'Expected scans: one raw barcode | Product code | quantity per line',
+                true,
+                'textarea',
+            ),
             select('enabled', 'Parser status', [
                 { value: 'false', label: 'Disabled' },
                 { value: 'true', label: 'Enable after fixture validation' },
@@ -321,8 +324,8 @@ export default function Editor({
         ],
         importrow: [
             text('name', 'Product name', true),
-            text('variant', 'Variant name'),
-            text('sku', 'SKU', true),
+            text('variant', 'Product option name'),
+            text('sku', 'Product code', true),
             select(
                 'base_unit',
                 'Base unit',
@@ -603,9 +606,11 @@ export default function Editor({
                     </div>
                 )}
                 <div className="inv-form-grid">
-                    {(editor.mode === 'document' ? documentFields : (schemas[editor.mode] ?? [])).map((spec) => (
-                        <Field key={spec.key} spec={spec} data={form} set={set} />
-                    ))}
+                    {(editor.mode === 'document' ? documentFields : (schemas[editor.mode] ?? []))
+                        .filter((spec) => editor.mode === 'importrow' || !['code', 'sku'].includes(spec.key))
+                        .map((spec) => (
+                            <Field key={spec.key} spec={spec} data={form} set={set} />
+                        ))}
                 </div>
                 {editor.mode === 'document' && form.kind !== 'count' && (
                     <>
@@ -640,7 +645,7 @@ export default function Editor({
                                 <legend>Line {index + 1}</legend>
                                 <div className="inv-form-grid">
                                     <Field
-                                        spec={select('variant_id', 'Variant', variantOptions)}
+                                        spec={select('variant_id', 'Product option', variantOptions)}
                                         data={line}
                                         set={(key, next) => changeLine(index, key, next)}
                                     />
@@ -690,7 +695,7 @@ export default function Editor({
                                                   text('rejected', 'Rejected (not owned)', true, 'decimal'),
                                               ]
                                             : []),
-                                        text('lot_code', 'Lot code (lot-tracked items)'),
+                                        text('lot_code', 'Batch code (lot-tracked items)'),
                                         text('serial_code', 'Serial number (serial-tracked items)'),
                                         text('expires_on', 'Expiry date', false, 'date'),
                                         ...(['adjustment', 'reclassification', 'supplier_return'].includes(form.kind)
@@ -728,7 +733,7 @@ export default function Editor({
                                 </div>
                                 <button
                                     type="button"
-                                    className="inv-link"
+                                    className="inv-link admin-action-destructive"
                                     disabled={lines.length === 1}
                                     onClick={() =>
                                         setLines((current) => current.filter((_, position) => position !== index))
@@ -740,7 +745,7 @@ export default function Editor({
                         ))}
                         <button
                             type="button"
-                            className="admin-button is-secondary"
+                            className="admin-button is-secondary admin-action-positive"
                             onClick={() =>
                                 setLines((current) => [
                                     ...current,

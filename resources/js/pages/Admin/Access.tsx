@@ -256,13 +256,17 @@ function AccessWorkspace(props: Props) {
                 Invite staff <i className="pi pi-user-plus" aria-hidden="true" />
             </button>
         ) : section === 'roles' ? (
-            <button type="button" className="admin-button" onClick={() => open('role', 'Create role')}>
+            <button
+                type="button"
+                className="admin-button admin-action-positive"
+                onClick={() => open('role', 'Create role')}
+            >
                 Create role
             </button>
         ) : section === 'branches' ? (
             <button
                 type="button"
-                className="admin-button"
+                className="admin-button admin-action-positive"
                 onClick={() => open('branch', 'Create branch', { timezone: workspace.business.timezone })}
             >
                 Create branch
@@ -270,7 +274,7 @@ function AccessWorkspace(props: Props) {
         ) : section === 'locations' ? (
             <button
                 type="button"
-                className="admin-button"
+                className="admin-button admin-action-positive"
                 onClick={() =>
                     open('location', 'Create location', {
                         branch_id: branches.some((branch) => branch.id === filters.branch)
@@ -355,7 +359,7 @@ function AccessWorkspace(props: Props) {
                                 </select>
                             </label>
                         )}
-                        <button type="submit" className="admin-button secondary">
+                        <button type="submit" className="admin-button secondary admin-action-positive">
                             Apply filters
                         </button>
                     </form>
@@ -423,7 +427,7 @@ function AccessWorkspace(props: Props) {
                                 <div className="admin-actions" key="actions">
                                     <button
                                         type="button"
-                                        className="admin-text-link"
+                                        className="admin-text-link admin-action-positive"
                                         onClick={() =>
                                             open(
                                                 'resend',
@@ -445,7 +449,7 @@ function AccessWorkspace(props: Props) {
                                     </button>
                                     <button
                                         type="button"
-                                        className="admin-text-link workspace-error"
+                                        className="admin-text-link workspace-error admin-action-destructive"
                                         onClick={() => {
                                             cancelForm.clearErrors();
                                             setCancelTarget(invitation);
@@ -575,7 +579,11 @@ function AccessWorkspace(props: Props) {
                                 {error}
                             </p>
                         ))}
-                        <button type="submit" className="admin-button" disabled={business.processing}>
+                        <button
+                            type="submit"
+                            className="admin-button admin-action-positive"
+                            disabled={business.processing}
+                        >
                             Save settings
                         </button>
                     </form>
@@ -750,11 +758,6 @@ function AccessWorkspace(props: Props) {
                                 readOnly={editor.mode === 'resend'}
                                 onChange={(event) => form.setData('email', event.target.value)}
                             />
-                        </Field>
-                    )}
-                    {editor && ['branch', 'location'].includes(editor.mode) && (
-                        <Field label="Code">
-                            <input readOnly placeholder="Generated on save" value={form.data.code} />
                         </Field>
                     )}
                     {editor?.mode === 'branch' && (

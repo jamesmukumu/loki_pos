@@ -1,7 +1,9 @@
+import { canAny, type Workspace } from '../../types/workspace';
+
 export const screens = [
     {
         key: 'overview',
-        title: 'Overview',
+        title: 'Dashboard',
         icon: 'th-large',
         path: '/admin',
         subtitle: 'Inventory summary',
@@ -11,18 +13,18 @@ export const screens = [
         title: 'Products',
         icon: 'box',
         path: '/admin/inventory/products',
-        subtitle: 'Products, variants and SKUs',
+        subtitle: 'Products, product options and prices',
     },
     {
         key: 'stock',
-        title: 'Stock by Branch',
+        title: 'Stock levels',
         icon: 'building',
         path: '/admin/inventory/stock',
         subtitle: 'Stock availability by location',
     },
     {
         key: 'purchasing',
-        title: 'Purchasing & Suppliers',
+        title: 'Suppliers',
         icon: 'shopping-bag',
         path: '/admin/inventory/purchasing',
         subtitle: 'Purchase orders and receipts',
@@ -36,21 +38,21 @@ export const screens = [
     },
     {
         key: 'stocktaking',
-        title: 'Stocktaking',
+        title: 'Stock counts',
         icon: 'list-check',
         path: '/admin/inventory/stocktaking',
         subtitle: 'Stock counts and reconciliation',
     },
     {
         key: 'adjustments',
-        title: 'Adjustments',
+        title: 'Stock corrections',
         icon: 'sliders-h',
         path: '/admin/inventory/adjustments',
         subtitle: 'Corrections, damage and exceptions',
     },
     {
         key: 'tracking',
-        title: 'Lots & Serials',
+        title: 'Batches & Serial Numbers',
         icon: 'barcode',
         path: '/admin/inventory/tracking',
         subtitle: 'Batch and serial tracking',
@@ -60,28 +62,28 @@ export const screens = [
         title: 'Sales',
         icon: 'shopping-cart',
         path: '/admin/inventory/sales',
-        subtitle: 'Record sales, fulfill orders and receive returns.',
+        subtitle: 'Record sales, supply orders and receive returns.',
     },
     {
         key: 'customers',
-        title: 'Customers & Credit',
+        title: 'Customers',
         icon: 'users',
         path: '/admin/inventory/customers',
         subtitle: 'Customer accounts, payments and statements.',
     },
     {
         key: 'supplier-finance',
-        title: 'Supplier Finance',
+        title: 'Supplier Payments',
         icon: 'wallet',
         path: '/admin/inventory/supplier-finance',
         subtitle: 'Match invoices and settle supplier balances.',
     },
     {
         key: 'replenishment',
-        title: 'Replenishment',
+        title: 'Restock',
         icon: 'refresh',
         path: '/admin/inventory/replenishment',
-        subtitle: 'Review stock needs and prepare replenishment drafts.',
+        subtitle: 'See what is running low and prepare orders or transfers.',
     },
     {
         key: 'reports',
@@ -92,3 +94,42 @@ export const screens = [
     },
 ] as const;
 export type ScreenKey = (typeof screens)[number]['key'];
+
+export const navigationGroups: { title: string; icon: string; target: string; screens: ScreenKey[] }[] = [
+    { title: 'Dashboard', icon: 'th-large', target: 'overview', screens: ['overview'] },
+    { title: 'Sales', icon: 'shopping-cart', target: 'sales', screens: ['sales'] },
+    { title: 'Products', icon: 'box', target: 'catalogue', screens: ['products', 'tracking'] },
+    {
+        title: 'Stock',
+        icon: 'warehouse',
+        target: 'stock-control',
+        screens: ['stock', 'transfers', 'stocktaking', 'adjustments'],
+    },
+    { title: 'Customers', icon: 'users', target: 'customers', screens: ['customers'] },
+    {
+        title: 'Suppliers',
+        icon: 'shopping-bag',
+        target: 'procurement',
+        screens: ['purchasing', 'supplier-finance', 'replenishment'],
+    },
+    { title: 'Reports', icon: 'chart-bar', target: 'insights', screens: ['reports'] },
+];
+
+const permissions: Partial<Record<ScreenKey, string[]>> = {
+    products: ['catalogue.view'],
+    tracking: ['inventory.trace.view'],
+    stock: ['inventory.view'],
+    transfers: ['transfers.view'],
+    stocktaking: ['counts.create', 'counts.enter', 'counts.review', 'counts.reconcile'],
+    adjustments: ['adjustments.create', 'adjustments.approve', 'adjustments.post', 'inventory.quarantine.manage'],
+    purchasing: ['purchasing.view', 'suppliers.view'],
+    sales: ['sales.fulfill', 'sales.return'],
+    customers: ['credit.view'],
+    'supplier-finance': ['supplier_finance.view'],
+    replenishment: ['purchasing.view'],
+    reports: ['reports.inventory.view', 'reports.sales.view', 'reports.credit.view', 'supplier_finance.view'],
+};
+
+export function visibleScreen(workspace: Workspace | undefined, key: ScreenKey) {
+    return !permissions[key] || permissions[key].some((permission) => canAny(workspace, permission));
+}

@@ -1,0 +1,199 @@
+.pos-admin .admin-button,
+.inv-dialog .admin-button,
+.pos-admin .loki-button--primary {
+    background: var(--admin-action-background, #15803d);
+    color: var(--admin-action-color, #fff);
+    border-color: var(--admin-action-border, transparent);
+}
+.admin-action-positive,
+.admin-action-destructive,
+.admin-action-neutral,
+.pos-admin .inv-link[class*='admin-action-'],
+.inv-dialog .inv-link[class*='admin-action-'],
+.pos-admin .admin-text-link[class*='admin-action-'] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 10px 18px;
+    border: 1px solid var(--admin-action-border, transparent);
+    border-radius: 999px;
+    background: var(--admin-action-background);
+    color: var(--admin-action-color);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+}
+.admin-action-positive {
+    --admin-action-background: #15803d;
+    --admin-action-color: #fff;
+}
+.admin-action-destructive,
+.admin-button-danger {
+    --admin-action-background: #b91c1c;
+    --admin-action-color: #fff;
+}
+.pos-admin .admin-action-neutral,
+.inv-dialog .admin-action-neutral,
+.pos-admin .admin-button:is(.secondary, .is-secondary, .admin-button-secondary),
+.inv-dialog .admin-button:is(.secondary, .is-secondary, .admin-button-secondary) {
+    --admin-action-background: transparent;
+    --admin-action-color: var(--ws-ink, #17231c);
+    --admin-action-border: var(--ws-line, #dce3de);
+    background: var(--admin-action-background);
+    color: var(--admin-action-color);
+    border-color: var(--admin-action-border);
+}
+.pos-admin .loki-button[class*='admin-action-'] {
+    background: var(--admin-action-background);
+    color: var(--admin-action-color);
+    border-color: var(--admin-action-border, transparent);
+}
+.pos-admin .admin-button.admin-action-destructive,
+.inv-dialog .admin-button.admin-action-destructive {
+    --admin-action-background: #b91c1c;
+    --admin-action-color: #fff;
+    --admin-action-border: transparent;
+}
+.pos-admin .admin-button.admin-action-positive,
+.inv-dialog .admin-button.admin-action-positive {
+    --admin-action-background: #15803d;
+    --admin-action-color: #fff;
+    --admin-action-border: transparent;
+}
+[class*='admin-action-']:focus-visible {
+    outline: 2px solid var(--ws-accent, #087d73);
+    outline-offset: 3px;
+}
+[class*='admin-action-']:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.admin-section-nav {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin-bottom: 24px;
+    padding-bottom: 8px;
+}
+.admin-section-nav a {
+    flex-shrink: 0;
+    color: var(--ws-muted);
+    padding: 9px 15px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.admin-section-nav a[aria-current='page'] {
+    background: var(--ws-soft);
+    border-color: var(--ws-line);
+    color: var(--ws-ink);
+}
+.admin-management {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid var(--ws-line);
+}
+.commercial-workspace {
+    display: grid;
+    gap: 24px;
+}
+.commercial-workspace .inv-panel {
+    margin: 0;
+    padding: 24px;
+    background: var(--ws-surface);
+    border-color: var(--ws-line);
+}
+.commercial-workspace h2 {
+    margin: 24px 0 14px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+.commercial-workspace h2:first-child {
+    margin-top: 0;
+}
+.commercial-workspace .inv-toolbar:first-child {
+    margin-top: 0;
+}
+.commercial-workspace .admin-table-scroll {
+    margin: 16px 0;
+    border: 1px solid var(--ws-line);
+    border-radius: 14px;
+}
+.commercial-workspace .admin-table .loki-button {
+    min-height: 32px;
+    padding: 6px 12px;
+    margin: 3px;
+}
+.commercial-workspace .inv-toolbar > label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 500;
+}
+.commercial-workspace .inv-toolbar :is(input, select) {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--ws-line);
+    border-radius: 10px;
+    background: var(--ws-surface);
+    color: var(--ws-ink);
+    font: inherit;
+    max-width: 100%;
+}
+.commercial-dialog .p-dialog-content {
+    padding-bottom: 24px;
+}
+.commercial-dialog .inv-form :is(input, select, textarea) {
+    background: var(--ws-surface);
+    color: var(--ws-ink);
+    border-color: var(--ws-line);
+}
+.commercial-dialog .inv-line {
+    margin-bottom: 16px;
+    border-color: var(--ws-line);
+}
+.commercial-remove-line {
+    margin-top: 16px;
+}
+.admin-more-options {
+    border: 1px solid var(--ws-line, #dce3de);
+    border-radius: 12px;
+    margin-top: 16px;
+    padding: 12px 16px;
+}
+.admin-more-options summary {
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ws-muted, #68746d);
+}
+.admin-more-options[open] > .inv-form-grid {
+    margin-top: 18px;
+}
+@media (max-width: 640px) {
+    .commercial-workspace .inv-panel {
+        padding: 16px;
+    }
+    .commercial-dialog .inv-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .commercial-workspace .inv-toolbar {
+        align-items: stretch;
+    }
+    .commercial-workspace .inv-toolbar > label {
+        flex: 1 1 100%;
+    }
+    .commercial-workspace .inv-toolbar > label > :is(select, input) {
+        flex: 1;
+        min-width: 0;
+    }
+}
