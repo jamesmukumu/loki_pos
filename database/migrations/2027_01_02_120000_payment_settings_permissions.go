@@ -7,13 +7,16 @@ import (
 	"go.laravel.com/model"
 
 	"app/models"
-	"app/services"
 )
 
 func paymentSettingsPermissions(ctx context.Context) error {
 	const permission = "payments.settings.manage"
+	permissionID, err := nextPaymentPermissionID(ctx, "permissions")
+	if err != nil {
+		return err
+	}
 	if _, _, err := model.FirstOrCreate[models.Permission](ctx, db.Values{"key": permission}, db.Values{
-		"id": services.From(ctx).Snowflake.Generate().Int64(), "module": "payments", "description": "payments settings manage",
+		"id": permissionID, "module": "payments", "description": "payments settings manage",
 	}); err != nil {
 		return err
 	}
@@ -25,13 +28,29 @@ func paymentSettingsPermissions(ctx context.Context) error {
 			if !role.IsOwner && (role.Key != "administrator" || role.Revision != 1) {
 				continue
 			}
-			_, _, err := model.FirstOrCreate[models.RolePermission](ctx, db.Values{
+			grantID, err := nextPaymentPermissionID(ctx, "role_permissions")
+			if err != nil {
+				return err
+			}
+			_, _, err = model.FirstOrCreate[models.RolePermission](ctx, db.Values{
 				"business_id": role.BusinessID, "role_id": role.ID, "permission_key": permission,
-			}, db.Values{"id": services.From(ctx).Snowflake.Generate().Int64()})
+			}, db.Values{"id": grantID})
 			if err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// Migrations run before application services are available.
+func nextPaymentPermissionID(ctx context.Context, table string) (int64, error) {
+	highest, err := db.Table(table).Max[*int64](ctx, "id")
+	if err != nil {
+		return 0, err
+	}
+	if highest == nil {
+		return 1, nil
+	}
+	return *highest + 1, nil
 }

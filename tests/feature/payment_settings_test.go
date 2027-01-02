@@ -50,7 +50,9 @@ func TestPaymentSettingsMigrationUpgradesExistingBusinessPermissions(t *testing.
 			if upgrade.Run == nil {
 				t.Fatal("payment settings permission migration is not registered")
 			}
-			if err := upgrade.Run(ctx); err != nil {
+			// Database preparation runs migrations without application services.
+			migrationCtx := db.From(ctx).Context(t.Context())
+			if err := upgrade.Run(migrationCtx); err != nil {
 				t.Fatal(err)
 			}
 			client.ActingAs(&owner).Get(page).AssertOK().AssertInertia("Admin/PaymentSettings")
@@ -77,7 +79,7 @@ func TestPaymentSettingsMigrationUpgradesExistingBusinessPermissions(t *testing.
 			if updated.AuthzRevision != business.AuthzRevision {
 				t.Fatal("the additive permission migration changed the existing business revision")
 			}
-			if err := upgrade.Run(ctx); err != nil {
+			if err := upgrade.Run(migrationCtx); err != nil {
 				t.Fatal(err)
 			}
 			client.AssertDatabaseHas("businesses", db.Values{"id": business.ID, "authz_revision": updated.AuthzRevision})
