@@ -106,4 +106,5 @@ var All = []db.Migration{
 	{Name: "2027_01_02_104337_payment_settings", Run: paymentSettings},
 	{Name: "2027_01_02_104338_payment_connections", Run: paymentConnections},
 	{Name: "2027_01_02_104339_payment_methods", Run: paymentMethods},
+	{Name: "2027_01_02_120000_payment_settings_permissions", Run: paymentSettingsPermissions},
 }
