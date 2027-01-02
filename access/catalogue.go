@@ -11,7 +11,7 @@ import (
 	"app/services"
 )
 
-var PermissionKeys = strings.Fields(`business.view branches.manage locations.manage entitlements.view
+var PermissionKeys = strings.Fields(`business.view branches.manage locations.manage entitlements.view payments.settings.manage
 catalogue.view catalogue.manage catalogue.import catalogue.export catalogue.media.manage catalogue.identifiers.manage barcode.print
 inventory.view inventory.view_other_branches inventory.cost.view inventory.valuation.view inventory.trace.view
 suppliers.view suppliers.manage purchasing.view purchasing.create purchasing.approve purchasing.issue receiving.post supplier_returns.create supplier_returns.approve supplier_returns.dispatch

@@ -27,6 +27,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	workspaceRoutes(route)
 	inventoryRoutes(route)
 	commercialRoutes(route)
+	paymentRoutes(route)
 	route.Get("/", welcome.Show).Name("home").Middleware(workflow.RedirectIncomplete{})
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Get("/admin/inventory/reports", commercialpages.Index).Name("admin.inventory.reports")
