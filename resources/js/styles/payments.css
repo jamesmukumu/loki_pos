@@ -1,0 +1,71 @@
+.payment-panel {
+    margin-bottom: 24px;
+}
+.payment-panel .admin-panel-heading p,
+.payment-empty,
+.payment-credentials p {
+    color: var(--ws-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+.payment-form {
+    padding: 0 24px 24px;
+    max-width: 720px;
+}
+.payment-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.payment-checkbox input {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    accent-color: var(--ws-accent);
+}
+.payment-empty {
+    padding: 8px 24px 24px;
+}
+.payment-panel > .admin-notice {
+    margin: 0 24px 20px;
+}
+.payment-table-scroll {
+    overflow-x: auto;
+}
+.payment-detail {
+    display: block;
+    color: var(--ws-muted);
+    margin-top: 5px;
+}
+.payment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+.payment-dialog {
+    width: min(540px, calc(100vw - 32px));
+}
+.payment-credentials {
+    display: grid;
+    gap: 14px;
+    border: 1px solid var(--ws-line);
+    border-radius: 12px;
+    padding: 16px;
+}
+.payment-credentials legend {
+    padding: 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+@media (max-width: 640px) {
+    .payment-panel .admin-panel-heading {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .payment-form {
+        padding-inline: 16px;
+    }
+}

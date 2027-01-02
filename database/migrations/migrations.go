@@ -103,4 +103,7 @@ var All = []db.Migration{
 	{Name: "2026_12_31_140025_landed_cost_allocations", Run: createLandedCostAllocationTable},
 	{Name: "2026_12_31_140026_supplier_credit_allocations", Run: createSupplierCreditAllocationTable},
 	{Name: "2026_12_31_140027_commercial_indexes", Run: commercialDateIndex},
+	{Name: "2027_01_02_104337_payment_settings", Run: paymentSettings},
+	{Name: "2027_01_02_104338_payment_connections", Run: paymentConnections},
+	{Name: "2027_01_02_104339_payment_methods", Run: paymentMethods},
 }

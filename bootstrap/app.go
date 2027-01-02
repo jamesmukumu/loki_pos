@@ -39,7 +39,8 @@ func Options() laravel.Options {
 				ErrorPage: "Error",
 			})
 		},
-		Views: resources.Views,
+		Views:  resources.Views,
+		Errors: web.Errors{DontFlash: []string{"credentials"}},
 
 		Drivers:    []db.Driver{mysql.Driver},
 		Migrations: migrations.All,
