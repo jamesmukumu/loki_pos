@@ -66,8 +66,9 @@ export default function WorkspaceNavigation({
     const workspace = props.workspace as Workspace | undefined;
     const [accessOpen, setAccessOpen] = useState(url.includes('/access/'));
     const [settingsOpen, setSettingsOpen] = useState(url.includes('/settings/'));
+    const [paymentsOpen, setPaymentsOpen] = useState(url.includes('/payments/'));
     const tourTarget = useDashboardTourTarget();
-    const tourSnapshot = useRef<{ access: boolean; settings: boolean } | null>(null);
+    const tourSnapshot = useRef<{ access: boolean; settings: boolean; payments: boolean } | null>(null);
     useEffect(() => {
         if (!tourTarget) {
             if (tourSnapshot.current) {
@@ -75,16 +76,20 @@ export default function WorkspaceNavigation({
                 tourSnapshot.current = null;
                 setAccessOpen(previous.access);
                 setSettingsOpen(previous.settings);
+                setPaymentsOpen(previous.payments);
             }
             return;
         }
-        if (!tourSnapshot.current) tourSnapshot.current = { access: accessOpen, settings: settingsOpen };
+        if (!tourSnapshot.current)
+            tourSnapshot.current = { access: accessOpen, settings: settingsOpen, payments: paymentsOpen };
+        setPaymentsOpen(false);
         setSettingsOpen(['settings', 'business-settings', 'branches', 'locations'].includes(tourTarget));
         setAccessOpen(['access', 'staff', 'invitations', 'roles', 'approvals', 'audit'].includes(tourTarget));
-    }, [tourTarget, accessOpen, settingsOpen]);
+    }, [tourTarget, accessOpen, settingsOpen, paymentsOpen]);
     useEffect(() => {
         if (url.includes('/access/')) setAccessOpen(true);
         if (url.includes('/settings/')) setSettingsOpen(true);
+        if (url.includes('/payments/')) setPaymentsOpen(true);
     }, [url]);
     if (!workspace)
         return (
@@ -123,9 +128,20 @@ export default function WorkspaceNavigation({
         { title: 'Branches', path: '/settings/branches', allowed: can(workspace, 'branches.manage') },
         { title: 'Locations', path: '/settings/locations', allowed: canAny(workspace, 'locations.manage') },
     ].filter((item) => item.allowed);
+    const paymentItems = [
+        { title: 'Settings', path: '/payments/settings', allowed: can(workspace, 'payments.settings.manage') },
+    ].filter((item) => item.allowed);
     return (
         <nav aria-label="Workspace administration">
             {[
+                {
+                    key: 'payments',
+                    title: 'Payments',
+                    icon: 'wallet',
+                    open: paymentsOpen,
+                    toggle: setPaymentsOpen,
+                    items: paymentItems,
+                },
                 {
                     key: 'access',
                     title: 'Users & Access',
@@ -176,9 +192,11 @@ export default function WorkspaceNavigation({
                                     <Link
                                         href={base + item.path}
                                         data-tour={
-                                            item.path === '/settings/business'
-                                                ? 'business-settings'
-                                                : item.path.split('/').at(-1)
+                                            item.path === '/payments/settings'
+                                                ? 'payment-settings'
+                                                : item.path === '/settings/business'
+                                                  ? 'business-settings'
+                                                  : item.path.split('/').at(-1)
                                         }
                                         className={`admin-nav-link admin-grandchild-link${url.split('?')[0] === base + item.path ? ' is-active' : ''}`}
                                         aria-current={url.split('?')[0] === base + item.path ? 'page' : undefined}

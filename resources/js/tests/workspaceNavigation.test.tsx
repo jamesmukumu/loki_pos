@@ -85,4 +85,17 @@ describe('workspace navigation', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Users & Access' }));
         expect(expand).toHaveBeenCalledOnce();
     });
+    it('opens Payments with its Settings link and hides it without business-wide permission', () => {
+        state.url = '/businesses/90071992547409931/payments/settings';
+        state.workspace = workspace(['payments.settings.manage']);
+        const { rerender } = render(<WorkspaceNavigation iconOnly={false} expandSidebar={() => {}} />);
+        expect(screen.getByRole('button', { name: 'Payments' }).getAttribute('aria-expanded')).toBe('true');
+        const settings = screen.getByRole('link', { name: 'Settings' });
+        expect(settings.getAttribute('href')).toBe(state.url);
+        expect(settings.getAttribute('aria-current')).toBe('page');
+        state.workspace = workspace([]);
+        rerender(<WorkspaceNavigation iconOnly={false} expandSidebar={() => {}} />);
+        expect(screen.queryByRole('button', { name: 'Payments' })).toBeNull();
+        state.url = '/businesses/90071992547409931/access/staff';
+    });
 });
