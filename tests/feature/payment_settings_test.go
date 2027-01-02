@@ -13,9 +13,77 @@ import (
 
 	"app/access"
 	"app/database/factories"
+	"app/database/migrations"
 	"app/models"
 	"app/tests"
 )
+
+func TestPaymentSettingsMigrationUpgradesExistingBusinessPermissions(t *testing.T) {
+	for _, revision := range []int64{1, 2} {
+		t.Run(fmt.Sprintf("administrator revision %d", revision), func(t *testing.T) {
+			client := tests.New(t)
+			ctx := client.Context()
+			owner := client.Create(factories.User)
+			business := activateBusiness(t, ctx, owner)
+			administrator := client.Create(factories.User)
+			addMember(t, ctx, business, administrator, "administrator", 0)
+			adminRole := roleFor(t, ctx, business.ID, "administrator")
+			adminRole.Revision = revision
+			if err := model.Save(ctx, &adminRole); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := model.Query[models.RolePermission]().WhereEq("business_id", business.ID).WhereEq("permission_key", "payments.settings.manage").Delete(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := model.Query[models.Permission]().WhereEq("key", "payments.settings.manage").Delete(ctx); err != nil {
+				t.Fatal(err)
+			}
+			page := fmt.Sprintf("/businesses/%d/payments/settings", business.ID)
+			client.ActingAs(&owner).Get(page).AssertStatus(403)
+			var upgrade db.Migration
+			for _, migration := range migrations.All {
+				if migration.Name == "2027_01_02_120000_payment_settings_permissions" {
+					upgrade = migration
+					break
+				}
+			}
+			if upgrade.Run == nil {
+				t.Fatal("payment settings permission migration is not registered")
+			}
+			if err := upgrade.Run(ctx); err != nil {
+				t.Fatal(err)
+			}
+			client.ActingAs(&owner).Get(page).AssertOK().AssertInertia("Admin/PaymentSettings")
+			if revision == 1 {
+				client.ActingAs(&administrator).Get(page).AssertOK()
+			} else {
+				client.ActingAs(&administrator).Get(page).AssertStatus(403)
+			}
+			grants := int64(1)
+			if revision == 1 {
+				grants++
+			}
+			count, err := model.Query[models.RolePermission]().WhereEq("business_id", business.ID).WhereEq("permission_key", "payments.settings.manage").Count(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if int64(count) != grants {
+				t.Fatalf("expected %d payment permission grants, got %d", grants, count)
+			}
+			updated, err := model.Find[models.Business](ctx, business.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if updated.AuthzRevision != business.AuthzRevision+grants {
+				t.Fatal("permission changes did not refresh the business authorization revision")
+			}
+			if err := upgrade.Run(ctx); err != nil {
+				t.Fatal(err)
+			}
+			client.AssertDatabaseHas("businesses", db.Values{"id": business.ID, "authz_revision": updated.AuthzRevision})
+		})
+	}
+}
 
 func TestPaymentSettingsKeepReferencesAndAuditBusinessChanges(t *testing.T) {
 	client := tests.New(t)
