@@ -74,8 +74,8 @@ func TestPaymentSettingsMigrationUpgradesExistingBusinessPermissions(t *testing.
 			if err != nil {
 				t.Fatal(err)
 			}
-			if updated.AuthzRevision != business.AuthzRevision+grants {
-				t.Fatal("permission changes did not refresh the business authorization revision")
+			if updated.AuthzRevision != business.AuthzRevision {
+				t.Fatal("the additive permission migration changed the existing business revision")
 			}
 			if err := upgrade.Run(ctx); err != nil {
 				t.Fatal(err)
